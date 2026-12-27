@@ -1,0 +1,55 @@
+name = "sharp_balanced_powers"
+version = "1.0.0"
+defaultTargets = ["SharpPowers"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+warningAsError = true
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.34.1"
+
+[[lean_lib]]
+name = "BalancedTreePowers"
+
+[[lean_lib]]
+name = "Bands"
+
+[[lean_lib]]
+name = "Caterpillar"
+
+[[lean_lib]]
+name = "Counterexample"
+
+[[lean_lib]]
+name = "Density"
+
+[[lean_lib]]
+name = "Endpoint"
+
+[[lean_lib]]
+name = "Envelope"
+
+[[lean_lib]]
+name = "Exteriors"
+
+[[lean_lib]]
+name = "Filters"
+
+[[lean_lib]]
+name = "FromLeft"
+
+[[lean_lib]]
+name = "Incidence"
+
+[[lean_lib]]
+name = "Shadows"
+
+[[lean_lib]]
+name = "SharpPowers"
+
+[[lean_lib]]
+name = "StrictDensity"

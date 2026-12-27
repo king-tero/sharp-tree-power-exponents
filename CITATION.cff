@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying paper when using its results."
+type: software
+repository-code: "https://github.com/king-tero/sharp-tree-power-exponents"
+title: "Sharp extremal exponents for powers of balanced rooted trees"
+authors:
+  - family-names: "Quintero"
+    given-names: "Bernardo"
+    orcid: "https://orcid.org/0009-0001-4667-150X"
+version: "2026-12-27"
+license: Apache-2.0
+preferred-citation:
+  type: unpublished
+  authors:
+    - family-names: "Quintero"
+      given-names: "Bernardo"
+      orcid: "https://orcid.org/0009-0001-4667-150X"
+  title: "Sharp extremal exponents for powers of balanced rooted trees"
+  year: 2026
+  month: 12

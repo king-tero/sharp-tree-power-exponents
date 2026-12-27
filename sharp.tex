@@ -1,0 +1,982 @@
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs}
+\usepackage[margin=27mm]{geometry}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Sharp extremal exponents for powers of balanced rooted trees},
+  pdfauthor={Bernardo Quintero},pdfsubject={Extremal graph theory},
+  pdfkeywords={balanced rooted trees, extremal numbers, rooted powers, Bukh-Conlon conjecture}}
+\newcommand{\printdoi}[1]{\href{https://doi.org/#1}{\mbox{doi:\,\nolinkurl{#1}}}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:\,\nolinkurl{#1}}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\DeclareMathOperator{\ex}{ex}
+\newcommand{\E}{\mathbb E}
+\newcommand{\F}{\mathbb F}
+\newcommand{\pr}{\mathbb P}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+\newcommand{\cA}{\mathcal A}
+\DeclareMathOperator{\spn}{span}
+\title{\bfseries Sharp extremal exponents for powers\\ of balanced rooted trees}
+\author{\href{https://orcid.org/0009-0001-4667-150X}{Bernardo Quintero}}
+\date{27 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+How far can the extremal exponent of a rooted tree power exceed
+the prediction of Bukh and Conlon? At every rational density at
+least two we determine the supremum for balanced trees and show
+that no fixed tree and power attain it. We also give an exact formula
+when the number of interior vertices without a root neighbour is
+prescribed. Requiring strict balance changes the supremum at the
+integers, but at only finitely many densities can the change exceed
+any given positive amount. Our construction uses exterior powers
+to impose a common-neighbour restriction at many vertices at once.
+A signed average over subspaces makes each restriction nearly as
+costly as an additional edge.
+\end{abstract}
+
+\section{How far can the prediction fail?}
+
+For a fixed graph $H$, write $\ex(n,H)$ for the maximum number of
+edges in a simple $n$-vertex graph with no copy of $H$ as a subgraph.
+A rooted tree is a finite tree $T$ with a nonempty independent set $R$
+of roots and nonempty interior $I=V(T)\setminus R$. Its power $T_R^k$
+consists of $k$ copies with corresponding roots identified and interiors
+disjoint. Write
+\[
+             \rho=\frac{e(T)}{|I|},\qquad f(x)=2-\frac1x .
+\]
+The tree is balanced if each $U\subseteq I$ meets at least $\rho|U|$
+edges, counting an edge only once. Bukh and Conlon
+\cite[Conjecture~3.1]{BC} proposed that for every such tree and fixed
+$k\ge1$ one has $\ex(n,T_R^k)=O_{T,R,k}(n^{f(\rho)})$.
+Their family theorem~\cite[Lemmas~1.1 and~1.2]{BC} allows further
+identifications between copies. Its lower bound passes to the single
+power for all sufficiently large fixed $k$. The upper bound fails
+for a single power, even when
+only one interior vertex has no root neighbour~\cite[Theorem~1]{Q}.
+
+The earlier counterexamples~\cite[Theorem~2]{Q} cover every
+rational density at least two. That paper also gives an upper bound
+on the supremum, with a strict loss for every fixed tree, throughout
+this range. Its lower bound matches the supremum at integers and in
+parts of the intervening intervals~\cite[Theorem~4 and Corollary~13]{Q}.
+It imposes restrictions at vertices on one side of a bipartition.
+To close the gaps we need to restrict adjacent vertices, one on
+each side.
+
+A different question asks for \emph{some} graph realising each
+rational exponent between one and two. Conlon et al.~\cite[Theorem~1.2]{CJJ} give a proof, credited to Epoch AI.
+The same paper states the rooted tree prediction separately as
+Conjecture~4.1.
+
+For rational $\rho>1$, let $E(\rho)$ be the supremum of the real numbers $\gamma$ for which
+there is a balanced rooted tree of density $\rho$ and a positive
+integer $k$ such that $\ex(n,T_R^k)=\Omega(n^\gamma)$. The tree
+and the power are chosen before $n$ tends to infinity.
+
+\begin{theorem}\label{thm:main}
+For every rational $\rho\ge2$, writing $r=\floor{\rho}$, we have
+\[
+                  E(\rho)=f\left(\rho+\frac{r+1-\rho}{r}\right).
+\]
+The same value holds with the roots required to be exactly the leaves.
+No fixed tree and power attain it.
+\end{theorem}
+
+Thus at $\rho=9/4$ the predicted exponent is $14/9$ and the supremum
+is $34/21$. At density two the corresponding numbers are $3/2$ and
+$8/5$. The value at $9/4$ closes the gap in~\cite[Section~8]{Q}.
+
+Call a vertex of $I$ \emph{bare} if it has no root neighbour.
+Call the remaining interior vertices \emph{marked}. Liu and
+Dai~\cite[Theorem~1.3 and Remark~6.4]{LD} proved the conjectured bound when each
+interior vertex has at least two root neighbours. One neighbour
+suffices~\cite[Theorem~1]{N}. How much can a few exceptions cost?
+Let $E_b(\rho)$ denote the supremum with exactly $b$ bare vertices.
+
+\begin{theorem}\label{thm:number}
+For rational $\rho\ge2$ put $r=\floor{\rho}$ and $h=r+1-\rho$.
+We have $E_0(\rho)=f(\rho)$. For every integer $b\ge1$,
+\[
+  E_b(\rho)=f(C_b),\qquad
+  C_b=r+1-\min_{\substack{1\le i\le b\\ 0\le L<r}}
+          \frac{(r-1)i+1+L}{\floor{(ri+1+L)/h}},
+\]
+where the minimum is over integers. The formula holds also with
+at most $b$ bare vertices, and in both versions one may require the
+roots to be exactly the leaves.
+\end{theorem}
+
+There are just $br$ candidates, independently of the denominator
+of $\rho$. Already $E_1(\rho)>f(\rho)$ for every rational
+$\rho\ge2$, so one bare vertex suffices for failure at every
+such density. At an integer $\rho=r$, the minimum is attained at
+$L=0$ and $i=b$. Hence
+\[
+                  E_b(r)=f\left(r+\frac{b}{rb+1}\right).
+\]
+In particular $E_1(2)=11/7$. This value for a class of trees
+leaves open the exponent of the specific example in~\cite{Q}.
+
+Both indices in the minimum matter. For $\rho=11/5$ and $b=1$
+the two fractions are $2/3$ and $3/5$, so $L=1$ wins.
+For $\rho=9/4$ and $b=5$ the minimum occurs at $i=4$ and $L=0$.
+Thus $C_5=C_4=31/12$, whereas restricting to $i=5$ gives $18/7$.
+
+A tree is \emph{strictly balanced} if the inequalities defining
+balance are strict for every nonempty proper subset of the interior.
+Write $E_{\rm str}(\rho)$ for the corresponding supremum. It can be
+smaller than $E(\rho)$, for instance at density two where it equals
+$3/2$~\cite[Theorem~5]{Q}. We will see that large differences are rare.
+
+\begin{theorem}\label{thm:limits}
+For every real $x\ge2$ the functions $E$ and $E_{\rm str}$ have
+the same left limits and the same right limits through rational
+densities. For nonintegral $x$ both limits equal
+$f(x+(r+1-x)/r)$, where $r=\floor x$. At each integer $r\ge2$ the
+left limit is $f(r)$. The right limit there is $f(r+1/r)$.
+The limits are unchanged if only leaf sets are allowed as root sets.
+\end{theorem}
+
+\begin{corollary}\label{cor:few}
+For each $\delta>0$ there are only finitely many rational
+$\rho\ge2$ with $E(\rho)-E_{\rm str}(\rho)\ge\delta$.
+\end{corollary}
+
+There is a simple reason for the upper bound. Give each bare vertex
+a new leaf as a root and use the one-neighbour theorem. The difficulty
+is to make this step sharp. In the lower bound we put many new roots
+at \emph{distance two} from each bare vertex, keeping the density
+unchanged. Our host makes the resulting restrictions on that vertex
+nearly as costly as one extra incident edge. It is important that
+this works on both sides of a bipartite host. The bare vertices we
+need can form a long path.
+
+Section~\ref{sec:reduction} reduces the first two theorems to a counting
+lemma for a fixed tree. Section~\ref{sec:alpha} describes the local
+incidence relation and how it controls pairs with a common neighbour.
+Section~\ref{sec:mix} proves the required estimate for projections.
+Section~\ref{sec:word} then samples long words to prove the counting
+lemma. Section~\ref{sec:strict} uses the resulting trees to compare
+the suprema with and without strict balance.
+
+\section{The reduction to a fixed tree}\label{sec:reduction}
+
+\subsection{A finite upper estimate}
+
+Throughout this section $\rho\ge2$ is rational, $r=\floor\rho$
+and $h=r+1-\rho$. We recall the upper bound
+from~\cite[Section~6.1, (10)--(11)]{Q} before keeping track of
+the number of bare vertices.
+
+Let $e_J$ count the edges within $J\subseteq I$ and from $J$ to
+the roots. By taking complements in $I$, balance is equivalent to
+$e_J\le\rho|J|$ for every $J$. Give each bare vertex a new root leaf.
+The resulting rooted tree need not be balanced. Its power contains
+the old power, so the maximum-density form of the one-neighbour
+theorem~\cite[Theorem~2]{N} gives
+\begin{equation}\label{eq:pad}
+ \ex(n,T_R^k)=O_{T,R,k}(n^{f(D)}),\qquad
+ D=\max_{\varnothing\ne J\subseteq I}\frac{e_J+i_J}{|J|},
+\end{equation}
+where $i_J$ is the number of bare vertices in $J$.
+
+Write $j=|J|$ and $i=i_J$. By the singleton bound each vertex has at
+most $r$ root neighbours. A forest on $j$ vertices has at most $j-1$
+edges, so
+\[
+             e_J\le \rho j,\qquad e_J\le (r+1)j-1-ri.
+\]
+Taking the weighted average with weights $1-1/r$ and $1/r$, and
+then adding $i$, gives $e_J+i\le(\rho+h/r)j-1/r$.
+Divide by $j\le |I|$ and take the maximum to obtain
+\begin{equation}\label{eq:gap}
+              D\le \rho+h/r-1/(r|I|).
+\end{equation}
+This proves the upper bound in Theorem~\ref{thm:main}.
+Once we have the matching lower bound for the supremum, the last
+term in~\eqref{eq:gap} will rule out attainment.
+
+For $i>0$ keep track of the integer slack $L=(r+1)j-1-ri-e_J$.
+Balance gives $hj\le ri+1+L$. Therefore
+\begin{equation}\label{eq:finite}
+  \frac{e_J+i}{j}=r+1-\frac{(r-1)i+1+L}{j}
+      \le r+1-\frac{(r-1)i+1+L}{\floor{(ri+1+L)/h}} .
+\end{equation}
+Why can we discard $L\ge r$ in~\eqref{eq:finite}? Fix $i$ and write $n_L=(r-1)i+1+L$,
+$j_L=\floor{(ri+1+L)/h}$ and $F=\floor{r/h}$. Increasing $L$ by
+$r$ adds $r$ to $n_L$ and at most $F+1$ to $j_L$. Moreover,
+$j_0\ge iF+1$, so
+\[
+             rj_0-(F+1)n_0\ge(i-1)(F-r+1)\ge0.
+\]
+Consequently $n_{L+r}/j_{L+r}$ is at least the smaller of
+$n_L/j_L$ and $r/(F+1)$, hence at least the smaller of
+$n_L/j_L$ and $n_0/j_0$. Induction leaves just $0\le L<r$.
+In fact $hj_L>ri+1+L-h\ge n_L$ for all $L\ge0$, so $C_b>\rho$ for $b\ge1$.
+Thus the sets with $i=0$ respect the bound as well. For $h=1$
+the fraction is $1-i/(ri+1+L)$, minimized at $i=b$ and $L=0$.
+
+\subsection{What the host must do}
+
+Start with a tree on $M$ vertices, its \emph{positions}. Give each
+position a fixed number of private root leaves, possibly zero.
+Call the result the core and suppose it has $P\ge1$ roots, $z\ge0$
+bare positions and $e=M-1+P$ edges. At each bare position attach $c$
+paths of length two, with a new root at the far end of each.
+All these paths are otherwise disjoint. Write $F_c$ for this tree
+and $R_c$ for all its roots.
+
+\begin{lemma}\label{lem:host}
+For every real $1<s<(e+z)/M$ there exist positive integers $c,k_0$
+such that for every fixed $k\ge k_0$,
+\[
+                 \ex(n,(F_c)_{R_c}^k)=\Omega(n^{f(s)}).
+\]
+\end{lemma}
+
+No balance assumption is made in this lemma. The extra paths need
+only occur as subgraphs of a balanced extension, with the root and
+interior roles preserved. Then the extended power contains the
+power in the lemma. We prove the lemma in Section~\ref{sec:word}.
+
+\subsection{Giving the tree its prescribed density}
+
+We use the cut criterion and path construction
+of~\cite[Lemma~6 and Section~3.2]{Q}. In our constructions all
+roots are private leaves. Give a position
+with $a$ roots the weight $1+a-\rho$. Thus a bare position has weight
+$h-r$, and a position with $r$ roots has weight $h$.
+For connected nonempty $J$ of total weight $w(J)$ we have
+\[
+                         e_J=\rho|J|+w(J)-1 .
+\]
+Hence the tree has density $\rho$ if the total weight is one.
+In this case balance is equivalent to requiring nonnegative weight
+on both sides of every interior edge. Indeed, each side then has
+weight at most one. The complement of any connected nonempty $J$
+is a disjoint union of such sides, so $w(J)\le1$. Add the resulting
+bounds for $e_J$ over components. Necessity follows by applying
+balance to the two sides. Every interior vertex of a balanced tree
+has degree at least $\rho$, so no position in the completed tree is
+a leaf.
+
+Let $B$ be the reduced denominator of $\rho$.
+We can attach a path of any weight in $[0,1)$ that is a multiple
+of $1/B$. Starting at its free tip put $p_l=\{-l\rho\}$ for $l\ge0$,
+where braces denote fractional part. Give position $l\ge1$ exactly
+$\rho-1+p_l-p_{l-1}$ new roots. This is an integer in $\{r-1,r\}$.
+The weight of the first $l$ positions is $p_l$, and
+$p_1,\ldots,p_B$ run through the whole grid. In particular,
+a path of $B$ positions has weight zero. We can attach as many of
+these paths as we like to any bare position, preserving every old
+cut weight. The nearest position on each path has a root neighbour.
+This supplies the required paths of length two in Lemma~\ref{lem:host}.
+
+
+\subsection{Meeting the finite upper estimate}
+
+Choose $i,L$ minimizing the fraction in Theorem~\ref{thm:number}.
+Put
+\[
+  j=\floor{(ri+1+L)/h},\qquad W=hj-ri-L\in(1-h,1].
+\]
+We build a core of $j$ positions and weight $W$, with $i$ bare
+positions on a path. Each subtree directed away from the top
+will have weight in $[0,1]$.
+
+For $0\le t\le i$ let $j_t=\ceil{rt/h}$, so $j_i\le j$. Start
+with the empty tree. At step $t=1,\ldots,i$ put a bare vertex
+above the previous tree, joining it to the old top if there is one.
+Give it $j_t-j_{t-1}-1$ further children, each carrying $r$ roots.
+There is at least one such child since $r/h\ge2$. The new total
+weight is $hj_t-rt\in[0,h)$, as required.
+
+Add the remaining $j-j_i$ positions one by one above the top.
+Give each $r$ roots if adding $h$ keeps the weight at most one,
+and $r-1$ roots otherwise. At each of these steps the new weight
+lies in $(0,1]$ and is the old weight plus $h$ modulo one. Thus
+the final weight is $W$. If there were no further steps, this
+also follows from $0<W=hj_i-ri-L\le hj_i-ri<h\le1$, forcing $L=0$.
+Consequently the core has
+\[
+              e=\rho j+W-1=(r+1)j-1-ri-L
+\]
+edges. In particular $(e+i)/j=C_b$.
+
+
+If $W<1$, join a path of weight $1-W$ to the top. To obtain
+exactly $b$ bare positions attach $b-i$ branches of weight zero
+to the top. Each starts with a bare position of weight $1-\rho$.
+Give it $\floor{(\rho-1)/h}$ children of weight $h$ and fill
+the remainder of $\rho-1$ by a path if necessary. Finally attach
+$c$ paths of weight zero to each of the $i$ original bare positions.
+All path weights requested lie on our grid. Every descendant weight
+belongs to $[0,1]$, and the total is one. This proves balance.
+
+Fix $1<s<C_b$. Choose $c,k_0$ from Lemma~\ref{lem:host}
+for the original core, and use this $c$ in the completion.
+For every fixed $k\ge k_0$ the completed power contains
+$(F_c)_{R_c}^k$. Letting $s$ increase to $C_b$ gives the lower
+bound. For $b=0$ take the path of $B$ positions and add one
+more root at its last position. This raises its total weight
+to one without changing any proper prefix weight. Now apply
+Lemma~\ref{lem:host} with $z=0$ and $e/M=\rho$. This proves
+Theorem~\ref{thm:number}.
+
+The formula also gives the rate of approach to the unrestricted value.
+For $b\ge1$,
+\begin{equation}\label{eq:rate}
+   \frac{h}{r(rb+1)}\le \rho+\frac hr-C_b\le\frac{h}{rb}.
+\end{equation}
+Indeed, subtract $(r-1)h/r$ from $n_L/j_L$. The difference is at
+least $h(1+L)/(r(ri+1+L))$, giving the left inequality.
+For $i=b$ and $L=0$ the difference is
+$[1+(r-1)(rb+1-hj_0)]/(rj_0)\le 1/j_0\le h/(rb)$.
+Letting $b$ tend to infinity and using~\eqref{eq:gap} proves
+Theorem~\ref{thm:main}, subject only to the host lemma.
+
+\section{A symmetric incidence relation}\label{sec:alpha}
+
+We need two different effects from the same graph. Between sets of
+vertices it should behave almost like a random graph. Yet a vertex
+required to have a common neighbour with each of many fixed vertices
+should have very few choices. We first build a finite graph of
+\emph{letters}. The eventual vertices will carry long words of
+independent letters.
+
+
+Fix an integer $K\ge1$ and a real $0<\eps<1/4$. Choose
+$m=2a+1$ large with $a$ even, and then a sufficiently large prime
+$q$. For fixed $K,\eps$, all sufficiently large such $m$ and
+then all sufficiently large primes $q$ give the projection estimate
+and its corollary below, simultaneously for all the sets in their
+statements. Write
+\[
+  E=\F_q^m,\qquad d=a+1,\qquad X=\bigwedge\nolimits^d E^*,
+  \qquad p=q^{-m},\qquad R_0=\binom{m-1}{a}.
+\]
+Fix a nonzero volume form $\omega$ on $E$. Identify $x\in X$
+with $\widehat x\in\bigwedge^a E$ by
+$x(v_1,\ldots,v_d)=\omega(\widehat x\wedge v_1\wedge\cdots\wedge v_d)$.
+Use two copies of the alphabet $\cA=X\times E^*$, with the uniform
+measure $\mu$. Join $(x,A)$ to $(y,B)$ across the classes when
+\begin{equation}\label{eq:letter}
+       A+B=C(x,y),\qquad
+       C(x,y)(u)=\omega(\widehat x\wedge\widehat y\wedge u).
+\end{equation}
+The relation is symmetric since $a$ is even. Its density at every
+letter is $p$, since $x,A,y$ determine $B$.
+
+For $0\ne u\in E$, the scalar form $C_u(x,y)=C(x,y)(u)$ has
+rank $R_0$ and radical
+\[
+         Z_u=\{x\in X:\iota_u x=0\},
+         \qquad (\iota_u x)(v_2,\ldots,v_d)=x(u,v_2,\ldots,v_d).
+\]
+Indeed, in a basis starting with $u$, components of $\widehat x$
+containing $u$ disappear. On the remaining components the form
+pairs complementary $a$-sets of the other $2a$ basis vectors,
+with nonzero coefficients. The disappearing components correspond
+exactly to $Z_u$.
+
+
+\begin{lemma}\label{lem:mix}
+For independent uniform letters $v,w$ and functions
+$g,h:\cA\to[0,1]$,
+\[
+ \left|\E\,g(v)h(w)(\mathbf1_{v\sim w}-p)\right|
+          \le p q^{-R_0/2}.
+\]
+\end{lemma}
+
+\begin{proof}
+Use the uniform $L^2$ norm. The operator $h\mapsto
+\E_w\mathbf1_{v\sim w}h(w)$ sends the colour frequency zero to
+$p\E h$. At any nonzero frequency $u\in E$, insert
+$h(y,B)=h_0(y)\chi(B(u))$, where $\chi$ is a nontrivial additive
+character of $\F_q$. The output is
+\[
+        p\,\chi(-A(u))\,\E_y\chi(C_u(x,y))h_0(y).
+\]
+The last transform times its adjoint has averaging kernel
+$\mathbf1_{x-x'\in Z_u}$ by character orthogonality. Thus it is
+$q^{-R_0}$ times projection onto the functions constant on cosets
+of $Z_u$. Distinct input frequencies give orthogonal outputs.
+Cauchy--Schwarz now gives the result.
+\end{proof}
+
+Call two letters \emph{compatible} if they have a common neighbour.
+Suppose $(x,A)$ and $(y,B)$ are compatible. Subtracting their
+equations with the same neighbour gives
+\begin{equation}\label{eq:compat}
+               x-y\in Z_u\quad\Longrightarrow\quad A(u)=B(u).
+\end{equation}
+We shall use the following estimate to obtain many independent
+conditions of this kind.
+
+
+\begin{lemma}[Projections]\label{lem:proj}
+Let $F\subseteq X$ have density $\alpha\ge p^K$. For $y\in X$ put
+\[
+       H_y=\spn\{0\ne u\in E:(y+Z_u)\cap F\ne\varnothing\}.
+\]
+Then $\dim H_y\ge (1-\eps)m$ except for a proportion at most $p$
+of the $y$.
+\end{lemma}
+
+\begin{corollary}\label{cor:cap}
+If $\mathcal B\subseteq\cA$ has measure at least $p^K$, the letters
+compatible with every member of $\mathcal B$ have measure at most
+$2p^{1-\eps}$.
+\end{corollary}
+
+\begin{proof}
+Take $F$ to be the projection of $\mathcal B$ onto $X$. Its density
+is at least $\mu(\mathcal B)$. For a fixed $y$, choose a basis of
+$H_y$ from its displayed generating set. For each basis vector $u$
+choose a letter $(x,A)\in\mathcal B$ with $x-y\in Z_u$.
+Equation~\eqref{eq:compat} prescribes $B(u)$ for every eligible
+$(y,B)$. Their proportion over $y$ is at most $q^{-\dim H_y}$.
+Averaging and using Lemma~\ref{lem:proj} gives $p+p^{1-\eps}$.
+\end{proof}
+
+\section{Mixing by subspace averages}\label{sec:mix}
+
+Why use many subspace dimensions? A single random subspace may kill
+a given exterior tensor simply by containing one of a few low-dimensional
+witnesses. This gives too much weight to some Fourier frequencies.
+The probability of containing a given witness is a polynomial in the
+size of the random subspace. Interpolation cancels the terms of low
+degree. We first count the witnesses that can survive this cancellation.
+
+
+\subsection{Counting minimal witnesses}
+
+Say that $J\le E$ \emph{kills} $\xi\in\bigwedge^d E$ if the image of
+$\xi$ in $\bigwedge^d(E/J)$ vanishes. A witness is an inclusion-minimal
+subspace killing $\xi$. Equivalently, view $\xi$ as an alternating
+$d$-linear form on $E^*$. The annihilators of witnesses are exactly
+the inclusion-maximal subspaces on which this form vanishes.
+
+\begin{lemma}\label{lem:min}
+In any finite dimension $m$, for $d\ge1$, the number of witnesses
+of dimension $j$ is at most
+\[
+                  C_{d,j}q^{(d-1)j+\binom j2},
+\]
+where $C_{d,j}$ is independent of $q,m$ and $\xi$.
+\end{lemma}
+
+\begin{proof}
+Use induction on $d+j$. For $\xi=0$ only the zero subspace is
+minimal. For $\xi\ne0$ we have $j\ge1$, and for $d=1$ the line
+spanned by $\xi$ is the only witness.
+
+Suppose $d\ge2$ and $\xi\ne0$. Count pairs $(J,\varphi)$ consisting
+of a witness of dimension $j$ and a functional $\varphi\in E^*$
+vanishing on $J$ for which $\iota_\varphi\xi\ne0$. If every
+functional vanishing on $J$ gave zero contraction, then
+$\xi\in\bigwedge^d J$, by taking a basis extending one of $J$.
+But modulo any hyperplane of $J$ this tensor would lie in the
+$d$th exterior power of a line, which vanishes since $d\ge2$.
+Thus linearity gives at least $(1-1/q)q^{m-j}$ choices per witness.
+
+Fix $\varphi$ with nonzero contraction. Since $\varphi$ descends
+to $E/J$, contraction commutes with this quotient and $J$ kills
+$\iota_\varphi\xi$. Choose a witness $L\le J$ for that tensor,
+of dimension $l$ between $1$ and $j$. Now $J/L$ is a witness
+for the image of the original $\xi$ in $\bigwedge^d(E/L)$. Indeed
+a smaller killing space inside $J/L$ would lift to a proper subspace
+of $J$ killing $\xi$. Each choice of $L$ and $J/L$ determines $J$.
+
+Apply induction first to $L$ and then to $J/L$. Multiplying by
+$q^m$ choices of $\varphi$ and dividing by the lower bound per
+witness gives, for a fixed $l$, an exponent of $q$ equal to
+\begin{align*}
+ &j+(d-2)l+\binom l2+(d-1)(j-l)+\binom{j-l}2\\
+ &\hspace{25mm}=(d-1)j+\binom j2-(l-1)(j-l).
+\end{align*}
+Summing over $l$ and using $(1-1/q)^{-1}\le2$ proves the lemma.
+\end{proof}
+
+The exponent in Lemma~\ref{lem:min} is sharp for each $d\ge2$ and
+$j\ge1$. Take a space with basis consisting of a basis of a
+$(d-2)$-space $Y$ and $j$ pairs $f_i,g_i$. Write $\omega_Y$ for the
+wedge of the basis of $Y$ (the scalar one if $d=2$), and put
+\[
+ \xi=\omega_Y\wedge\sum_{i=1}^j f_i\wedge g_i .
+\]
+For each symmetric $j\times j$ matrix $S$ and each $y_1,\ldots,y_j\in Y$
+take the span $J$ of the vectors $v_i=f_i+\sum_k S_{ik}g_k+y_i$.
+These $J$ are distinct, by projection onto the $f_i$ coordinates.
+Replacing $f_i$ by $v_i$ leaves $\xi$ unchanged. Terms in $Y$
+vanish, the diagonal terms vanish since $g_i\wedge g_i=0$, and
+the off-diagonal terms cancel in pairs. Thus $J$ kills $\xi$. Modulo any hyperplane of $J$, write $v_i=c_i v$, with
+$v$ spanning the surviving line. The image of $\xi$ is
+$\omega_Y\wedge v\wedge\sum_i c_i g_i\ne0$, since the $c_i$ are not
+all zero and $Y$, the $g_i$ and the surviving line are independent
+in the quotient. This gives $q^{(d-2)j+j(j+1)/2}$ witnesses.
+
+\subsection{What survives inversion}
+
+Fix a nonzero $\xi\in\bigwedge^d E$. There are unique coefficients
+$b(J)$ such that, for all $U\le E$,
+\begin{equation}\label{eq:inv}
+          \mathbf1_{U\text{ kills }\xi}=\sum_{J\le U} b(J).
+\end{equation}
+Indeed this determines $b(U)$ recursively. In particular $b(0)=0$.
+If $b(J)\ne0$, then $J$ is a sum of witnesses. To see this, expand
+by inclusion--exclusion the event that $U$ contains at least one
+witness. Containing a list is equivalent to containing its sum.
+Uniqueness in~\eqref{eq:inv} proves the assertion.
+
+Fix $\kappa\ge1$. We claim, for $1\le j\le\kappa$, that
+\begin{equation}\label{eq:mass}
+          \sum_{\dim J=j}|b(J)|
+             \le C_{d,\kappa}^* q^{dj+O(\kappa^3)}
+\end{equation}
+with absolute implied constant. A space of dimension at most
+$\kappa$ has at most $q^{\kappa^2}$ subspaces, by listing up to
+$\kappa$ generators and padding with zeros. The recursion gives
+$|b(J)|\le(1+q^{\kappa^2})^j$.
+
+
+Build $J$ by adding witnesses one at a time, each strictly
+increasing the dimension. Given the current sum $S$ and next
+witness $W$, first specify $D=S\cap W$ in at most $q^{\kappa^2}$
+ways. If the increase is $\Delta$, then $W/D$ is a witness of
+dimension $\Delta$ for the image of $\xi$ modulo $D$.
+Lemma~\ref{lem:min} bounds its choices by
+$C_{d,\Delta}q^{(d-1)\Delta+\binom\Delta2}$. The subspace $W/D$
+determines $W$ by inverse image. The increases sum to $j$, and
+there are at most $\kappa$ steps. Summing over compositions of $j$
+and including the coefficient bound proves~\eqref{eq:mass}.
+
+\subsection{Interpolation}
+
+For a subspace $U\le E$ let $Z_U=\bigwedge^d(E/U)^*\subseteq X$,
+the intersection of the $Z_u$ over nonzero $u\in U$. For a uniform
+$k$-dimensional $U$ define
+\[
+             T_k g(y)=\E_U\E_{z\in Z_U}g(y+z).
+\]
+Fix a nontrivial additive character $\chi$ of $\F_q$.
+Under the natural identification $X\cong(\bigwedge^d E)^*$, the
+characters of $X$ are $y\mapsto\chi(y(\xi))$, indexed by
+$\xi\in\bigwedge^d E$. Averaging over $Z_U$ fixes this character
+if $U$ kills $\xi$, and gives zero otherwise. Thus the eigenvalue
+of $T_k$ at $\xi\ne0$ is
+\[
+          \sum_J b(J)\pr[J\le U].
+\]
+For $j=\dim J$ we have
+\begin{equation}\label{eq:poly}
+ \pr[J\le U]=
+       \prod_{i=0}^{j-1}\frac{q^k-q^i}{q^m-q^i}.
+\end{equation}
+This follows by counting ordered independent $j$-tuples. It gives
+zero for $j>k$ and at most $2^j q^{-j(m-k)}$ otherwise.
+
+
+Choose positive integers $t,\ell$ with $t\eps>K+2$ and
+$\ell>3(K+3)$, and put $\kappa=t+\ell-1$. These choices precede
+$m$ and $q$. For $m>\kappa$ form the signed operator
+\[
+     T=\sum_{k=t}^{\kappa} w_k T_k,\qquad
+     w_k=\prod_{\substack{t\le i\le\kappa\\i\ne k}}
+                    \frac{1-q^i}{q^k-q^i}.
+\]
+The weights sum to one and $\sum_k|w_k|\le\ell 2^{\ell-1}$,
+since each factor has modulus at most two. They evaluate polynomials
+of degree less than $\ell$ at $1$ from their values at the nodes
+$q^k$. Thus~\eqref{eq:poly} contributes zero for $1\le j<\ell$,
+since the first factor vanishes at $1$. For the remaining dimensions
+$\ell\le j\le\kappa$, multiply the coefficient mass in~\eqref{eq:mass}
+by the bound in~\eqref{eq:poly} and sum with weights $|w_k|$.
+Every nonconstant eigenvalue of $T$ has modulus at most
+\begin{align*}
+  \sum_{k=t}^{\kappa}|w_k|\sum_{j=\ell}^{\kappa}
+       C^*_{d,\kappa}q^{dj+O(\kappa^3)} 2^j q^{-j(m-k)}
+    &\le C_{d,\kappa}' q^{-\ell(m-d)+O(\kappa^3)}\\
+    &\le p^{K+2}.
+\end{align*}
+Indeed $m-d=(m-1)/2$. We first take $m$ sufficiently large so that
+the exponent is strictly less than $-m(K+2)$, then take $q$ large
+enough to absorb the constant.
+
+\begin{proof}[Proof of Lemma~\ref{lem:proj}]
+If $\dim H_y<(1-\eps)m$, a hit of $F$ in $y+Z_U$ requires
+$U\le H_y$. Counting ordered independent $k$-tuples again gives
+\[
+        T_k\mathbf1_F(y)\le\pr[U\le H_y]\le 2^k q^{-k\eps m}
+                     \qquad(t\le k\le\kappa).
+\]
+
+Thus on this exceptional set, for sufficiently large $q$,
+\[
+  |T\mathbf1_F(y)|\le\sum_k |w_k|2^k q^{-k\eps m}
+     \le \ell 2^{\ell-1+\kappa}p^{t\eps}\le\alpha/2,
+\]
+since $t\eps>K+2$ and $\alpha\ge p^K$.
+On the other hand $T$ fixes constants, so character orthogonality
+gives
+\[
+       \|T\mathbf1_F-\alpha\|_2^2
+           \le p^{2K+4}\|\mathbf1_F-\alpha\|_2^2
+           \le p^{2K+4}\alpha .
+\]
+The exceptional proportion is at most $4p^{2K+4}/\alpha\le p$.
+\end{proof}
+
+\section{From letters to words}\label{sec:word}
+
+We now prove Lemma~\ref{lem:host}. We use the random words
+and shared lists of~\cite[Sections~4--5]{Q}. The symmetric
+incidence relation lets us impose the list restrictions on
+both sides at once. Fix the core and the slope $s$.
+By increasing $s$ slightly if necessary we may take it rational.
+Write $r_0\ge1$ for the largest number of private roots at a single
+position. Choose $0<\eps<1/4$ and a positive integer $K$ so that
+\begin{equation}\label{eq:budget}
+    e+z-sM-3M\eps-\frac{s(P+z)}K>4\eps .
+\end{equation}
+Use the alphabet above with these $K,\eps$. The requirements below
+on $m$ involve only the fixed data, $K$ and $\eps$. We may make
+$R_0/m$ arbitrarily large before choosing $q$.
+
+\subsection{Counting one copy in one coordinate}
+
+For $S\subseteq\cA$ put $\overline\mu(S)=\max(\mu(S),p^{r_0+2})$.
+Suppose the letter at position $v$ is required to lie in $S_v$.
+For independent uniform letters the probability of obeying these
+restrictions and all $M-1$ edges between positions is at most
+\begin{equation}\label{eq:tel}
+                2p^{M-1}\prod_v\overline\mu(S_v).
+\end{equation}
+
+Indeed replace the edge indicators by $p$ one at a time.
+In each difference fix all variables except the two endpoints
+of the changed edge. The remaining factors split into a function
+of each endpoint and a constant, all in $[0,1]$, since no edge is
+repeated. Lemma~\ref{lem:mix} bounds the total error from all
+replacements by $(M-1)pq^{-R_0/2}$. For large $m$ this is at most
+$p^{M-1+(r_0+2)M}$, which proves~\eqref{eq:tel}.
+
+\subsection{Root lists}
+
+Take two classes of $N=p^{-sL}$ vertices, with $L$ tending to
+infinity through multiples of the denominator of $s$. Give each
+vertex a word of $L$ independent uniform letters, independently
+between vertices. A cross pair is an edge if~\eqref{eq:letter}
+holds in every coordinate. Its probability is $p^L$.
+
+Consider an ordered list of $b$ distinct vertices in one class,
+$1\le b\le r_0$. In coordinate $i$ let $S_i$ consist of the letters
+adjacent to all their letters. Call the list good if
+\begin{equation}\label{eq:good}
+                  \prod_{i=1}^L\overline\mu(S_i)
+                            \le p^{(b-\eps)L}.
+\end{equation}
+We claim that the probability of any bad list is $o(p^L)$.
+
+In one coordinate the unknown letter $(x,A)$ satisfies $b$ equations
+$A-C(x,y_j)=-B_j$ in $E^*$. If the $mb$ scalar equations have full
+rank, the measure of solutions is exactly $p^b$. Otherwise there is
+a nonzero tuple $(u_1,\ldots,u_b)\in E^b$ with
+$\sum_j C_{u_j}(\,\cdot\,,y_j)=0$. For each such tuple fix all
+$y_j$ except one with $u_j\ne0$. The remaining linear map has
+rank $R_0$, so this has probability at most $q^{-R_0}$.
+
+Thus the probability of rank deficiency is at most $q^{mr_0-R_0}$.
+A bad list requires more than $\eps L/r_0$ deficient coordinates.
+By independence and a union bound over the choices of lists and
+coordinates, the probability of any bad list is at most
+\[
+        2r_0 N^{r_0} 2^L (q^{mr_0-R_0})^{\eps L/r_0}=o(p^L),
+\]
+by taking $m$ sufficiently large.
+
+\subsection{Roots at distance two}
+
+Now take an integer $c\ge|\cA|$ and set $k=k_0=Kc$. The roots attached at distance
+two from one bare position form a list of $c$ vertices in the
+same class as that position. In a single coordinate let $\mathcal B$
+be the set of letters appearing on this list, and $S$ the set of
+letters compatible with all of $\mathcal B$. Any copy requires
+the letter at the bare position to be in $S$, regardless of the
+intermediate vertices on the paths.
+
+When $\mu(\mathcal B)\ge p^K$, Corollary~\ref{cor:cap} gives
+$\overline\mu(S)\le 2p^{1-\eps}$. Otherwise all $c$ independent
+samples have fallen in some subset of measure less than $p^K$.
+There are at most $2^{|\cA|}$ choices for this subset. Thus
+\begin{equation}\label{eq:bare}
+       \E\bigl[\overline\mu(S)^k\bigr]
+       \le (2p^{1-\eps})^k+2^{|\cA|}p^{Kc}
+       \le p^{(1-2\eps)k}.
+\end{equation}
+The last inequality holds for large $q$ since $|\cA|\le c\le k$
+and $p^{-\eps}\ge4$. This moment is where the power $k$ enters.
+All $k$ copies must comply with the \emph{same} list.
+
+
+\subsection{Counting all placements}
+
+The power is connected and bipartite, with at most two choices of
+orientation. Fix an injective placement of the $P+cz$ shared roots
+and $kM$ positions respecting one orientation. We leave out all
+intermediate vertices of the added paths.
+
+We seek an upper bound on the probability of an occurrence
+\emph{and} goodness of all lists in~\eqref{eq:good}. Before
+exposing any words, enlarge this event by retaining only the
+goodness tests for the marked positions of this placement.
+These tests depend solely on the $P$ original root words.
+We never condition on global goodness.
+
+Now expose the shared root words. At each marked position take
+the set from its list of adjacent roots, and at each bare position
+take the compatible set from its list at distance two. Apply
+\eqref{eq:tel} independently in all $k$ copies and $L$ coordinates.
+On averaging over the root words, use~\eqref{eq:good} for the
+retained lists. The other $cz$ root words are independent of
+these tests and of one another, so~\eqref{eq:bare} applies
+separately at each bare position in each coordinate. Thus the
+sum over placements is at most
+\[
+ \begin{split}
+   &2N^{P+cz+kM}2^{kL}
+       p^{[M-1+P-(M-z)\eps+(1-2\eps)z]kL}\\
+   &\hspace{13mm}\le 2N^{P+cz+kM}2^{kL}p^{(e+z-3M\eps)kL}.
+ \end{split}
+\]
+Since $(P+cz)/k\le(P+z)/K$, inequality~\eqref{eq:budget} and
+$2\le p^{-\eps}$ make this at most $2p^{3\eps kL}$. Take $c$
+large enough that $3\eps k>1$. Including the probability of a bad
+list, the probability of any occurrence is $o(p^L)$.
+
+
+The expected number of edges is $N^2p^L$. Discarding hosts with
+an occurrence costs at most $N^2 o(p^L)$ in expectation. Some
+admissible host therefore has at least $N^{f(s)}/2$ edges. The
+orders $2N$ grow in a fixed geometric progression, so adding
+isolated vertices gives the desired lower bound for all sufficiently
+large orders. The same hosts exclude every higher power.
+This proves Lemma~\ref{lem:host} and completes the proofs of
+Theorems~\ref{thm:main} and~\ref{thm:number}.
+
+\section{Strict balance}\label{sec:strict}
+
+For a tree rooted at its leaves, strict balance requires both sides
+of every interior edge to have positive weight. The argument in
+Section~\ref{sec:reduction} proves sufficiency as well, since the
+complement of a proper connected set contains at least one side.
+We shall use paths of positive weight less than one. They can always
+be chosen shorter than the reduced denominator, so that every nonempty
+prefix has positive weight less than one.
+
+\subsection{Between consecutive integers}
+
+Fix $r<x<r+1$ with $r\ge2$ an integer, and let
+$\beta<f(x+(r+1-x)/r)$. Choose a rational $\rho$ with $r<\rho<x$
+so near $x$ that $E(\rho)>\beta$. By Theorem~\ref{thm:main} we
+can fix a balanced tree rooted at its leaves, with $M$ interior
+vertices, and a power $k$ giving a lower bound of exponent
+$\gamma>\beta$. We will keep this entire tree as we vary the density.
+
+Let $\sigma$ be rational, distinct from $x$ and sufficiently close
+to it, with reduced denominator $B'$. Then
+\[
+       \frac{M+1}{B'}<\sigma-\rho<1-\frac{M+1}{B'}.
+\]
+Indeed $\sigma-\rho$ stays bounded away from zero and one, while
+$B'$ tends to infinity. Only finitely many rationals of bounded
+denominator lie in a bounded interval.
+
+Here is the extension argument of~\cite[Lemma~14]{Q}. Split one
+unit from each interior edge between its two ends, paying each
+end the weight of the opposite side at density $\rho$. A root
+edge pays its full unit to its interior end. Each vertex with $a$
+roots receives $a+1-(1+a-\rho)=\rho$. Round the interior splits
+to positive multiples of $1/B'$ summing to one, changing each
+share by at most $1/B'$. The error at any vertex is at most
+$(M-1)/B'$, so each vertex now lacks a multiple of $1/B'$ strictly
+between zero and one to reach $\sigma$. Attach a path of this
+weight, using $\sigma$ in the path construction. On the edge
+towards the old tree, the $l$th vertex from the tip sends
+$\{-l\sigma\}$ to the next vertex and keeps the rest. Thus the
+old vertex receives the deficit and each new position receives
+$\sigma$. All interior shares are positive. Summing gives the
+density $\sigma$, and every nonempty proper interior set has
+a boundary edge paying something outside it. This gives strict
+balance.
+
+Every old root is still a root and every old position still a
+position. Hence the new power contains the old one. Even the
+exponent $\gamma$ and the power threshold $k$ work throughout
+this punctured neighbourhood. The upper bound follows from
+$E_{\rm str}\le E$ and Theorem~\ref{thm:main}, proving both
+limits at $x$. The argument does not assert equality of the
+two suprema at a rational $x$ itself.
+
+\subsection{At an integer}
+
+Fix an integer $r\ge2$. At every rational $\rho\ge2$ the path
+for $b=0$ in Section~\ref{sec:reduction} is strictly balanced,
+since every proper nonempty prefix has weight strictly between
+zero and one. Thus $E_{\rm str}(\rho)\ge f(\rho)$. At $\rho=r$
+strict balance with more than one interior vertex would allow
+at most $r-1$ root neighbours per vertex and hence fewer than
+$r|I|$ edges. Only the star remains, so $E_{\rm str}(r)=f(r)$.
+
+For $r-1<\rho<r$ the same bound of $r-1$ root neighbours holds
+even without strict balance. Since $r\ge2$, adding one root
+at each bare vertex preserves this bound. Hence~\eqref{eq:pad}
+gives $E(\rho)\le f(r)$. To approach this bound, take a fixed path
+of $m\ge2$ positions with $r-1$ private roots each. Its ratio
+$e/m$ is $r-1/m$. For rational $\rho=r-\theta$ with
+$0<\theta<1/m$, the first $m$ prefix weights of the path construction
+at $\rho$ are $\theta,2\theta,\ldots,m\theta$. Thus the fixed
+path occurs at the start of the strictly balanced path completed
+at the reduced denominator $B$ of $\rho$. Indeed $B>m$ since
+$0<\theta<1/m$, so the extra root at the last position leaves
+our fragment unchanged. This works also for $r=2$.
+In that case the path rule permits zero roots at some later
+positions, but both end positions have roots and no interior
+position is a leaf. Lemma~\ref{lem:host} with $z=0$ now gives the
+left limit $f(r)$ by letting $m$ tend to infinity.
+
+For the right limit~\cite[Theorem~5]{Q}, the symmetric host gives
+a short construction. Take a path of $u$ bare vertices and give
+each $r-1$ additional neighbours, each carrying $r$ private roots.
+This core has $M=ru$ positions, $e=rM-1$ edges and
+\[
+                   \frac{e+u}{M}=r+\frac{u-1}{ru}.
+\]
+Fix $1<s<r+1/r$. Take $u$ large enough for this ratio to exceed
+$s$, then choose $c,k_0$ by Lemma~\ref{lem:host}. At rational
+density $\rho=r+\theta$ with $\theta>0$ small, give each bare
+vertex $c$ paths of weight $(r+1)\theta$. Together with its $r-1$
+other neighbours it now contributes
+\[
+       w=1-\rho+(r-1)(1-\theta)+c(r+1)\theta
+         =(c(r+1)-r)\theta>0 .
+\]
+Choose $\theta$ small enough that $uw<1$ and $(r+1)\theta<1$.
+Finish at one end of the bare path with a path of weight $1-uw$.
+All these weights are on the required grid. The first position
+of each attached path has at least $r-1$ roots, as required in
+Lemma~\ref{lem:host}. Across the bare path
+the successive branch weights are $w,2w,\ldots,(u-1)w$, and every
+other cut also has both weights positive. This proves strict
+balance and gives the lower bound of exponent $f(s)$ uniformly
+from the right. The upper bound in Theorem~\ref{thm:main} gives
+the matching limit. This completes Theorem~\ref{thm:limits}.
+
+\begin{proof}[Proof of Corollary~\ref{cor:few}]
+Since $E(\rho)<2$ and $E_{\rm str}(\rho)\ge f(\rho)$, the
+difference is less than $1/\rho$. Hence the exceptional densities
+are bounded. An infinite set of them would have an accumulation
+point $x\ge2$ and a subsequence tending to it from one side.
+Theorem~\ref{thm:limits} makes the differences tend to zero
+along this subsequence.
+\end{proof}
+
+Two questions remain. What is $E(\rho)$ for $1<\rho<2$?
+For a nonintegral rational $\rho>2$, must strict balance give
+the same supremum as balance?
+
+\clearpage
+\section{Formal verification}
+
+The formal proofs use Lean 4.34.1 and Mathlib. The supplement is at
+\begin{center}
+\url{https://github.com/king-tero/sharp-tree-power-exponents}.
+\end{center}
+The file \texttt{lean/SharpPowers.lean} imports the proofs below,
+including the inputs from~\cite{N} and~\cite{Q}. Unqualified names belong to
+the namespace \texttt{Envelope}.
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Result & Lean declarations\\
+\midrule
+Theorem~\ref{thm:main} & \verb|full|, \verb|nonattainment|, \verb|two|\\
+Theorem~\ref{thm:number} and~\eqref{eq:rate}
+ & \verb|profile_window|, \verb|window_bounds|\\
+Integer case & \verb|integer_profile|, \verb|one_exception_two|\\
+One bare vertex & \verb|one_bare_failure|\\
+Theorem~\ref{thm:limits}, nonintegers & \verb|strict_uniform|, \verb|common_limit|\\
+Strict lower bound & \verb|strict_base|\\
+Strict value at an integer & \verb|Endpoint.strict_integer_value|\\
+Theorem~\ref{thm:limits}, integers & \verb|FromLeft.left_limit|, \verb|Endpoint.right_limit|\\
+Corollary~\ref{cor:few} & \verb|finite_defects|\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The host lemma, \verb|Filters.Pattern.fragment_lower|, applies
+inside any tree containing the prescribed configuration. In
+characteristic two the formal proof pairs blocks of alternating
+forms for symmetry and repeats the pairing to increase rank.
+For mixing and projection it proves sufficient variants of the
+estimates in Sections~\ref{sec:alpha} and~\ref{sec:mix}, using
+real sums over annihilators. The declaration
+\verb|Exteriors.firstKill_card_bound| proves Lemma~\ref{lem:min}
+for alternating maps. Its sharpness example is handwritten.
+
+Lean uses the construction of~\cite{Q} for both limits at an
+integer. On the left it applies \verb|Density.fragment_lower| to a
+double star in place of the path in Section~\ref{sec:strict}.
+On the right it uses two oppositely oriented copies of the earlier
+one-sided pattern.
+
+\paragraph{Acknowledgement.}
+AI assisted with the research, literature searches, formal
+verification and exposition.
+
+\begin{thebibliography}{CJJ}
+
+\bibitem[BC]{BC}
+B.~Bukh and D.~Conlon.
+Rational exponents in extremal graph theory.
+\emph{J. Eur. Math. Soc.} \textbf{20} (2018), 1747--1757.
+\printdoi{10.4171/JEMS/798}. \arxiv{1506.06406v2}.
+
+\bibitem[CJJ]{CJJ}
+D.~Conlon, O.~Janzer, T.~Jiang, J.~Kim, J.~Lee, H.~Liu,
+S.~Longbrake and L.~Yepremyan.
+A proof of the rational exponents conjecture.
+Preprint (2026). \arxiv{2610.18713v1}.
+
+\bibitem[LD]{LD}
+C.~Liu and J.~Dai.
+A leaf condition for the Bukh--Conlon conjecture.
+Preprint (2026). \arxiv{2612.34985v1}.
+
+\bibitem[N]{N}
+B.~Quintero.
+\href{https://github.com/king-tero/balanced-tree-powers}{One root
+neighbour suffices for powers of balanced trees}.
+Preprint, version 2 (2026). \printdoi{10.5281/zenodo.25664959}.
+
+\bibitem[Q]{Q}
+B.~Quintero.
+A counterexample to the Bukh--Conlon conjecture.
+Preprint (2026). \printdoi{10.5281/zenodo.25672646}.
+
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,2501 @@
+def BalancedTreePowers.HasCopy.{u_1, u_2} : {V : Type u_1} → {W : Type u_2} → SimpleGraph W → SimpleGraph V → Prop :=
+fun {V : Type u_1} {W : Type u_2} (G : SimpleGraph W) (F : SimpleGraph V) => ∃ (f : F →g G), Function.Injective ⇑f
+def BalancedTreePowers.edgeCount.{u_1} : {V : Type u_1} → [Fintype V] → SimpleGraph V → ℕ :=
+fun {V : Type u_1} [Fintype V] (G : SimpleGraph V) => G.edgeFinset.card
+def BalancedTreePowers.ex.{u_1} : {V : Type u_1} → ℕ → SimpleGraph V → ℕ :=
+fun {V : Type u_1} (n : ℕ) (F : SimpleGraph V) =>
+  sSup {m : ℕ | ∃ (G : SimpleGraph (Fin n)), ¬BalancedTreePowers.HasCopy G F ∧ BalancedTreePowers.edgeCount G = m}
+structure BalancedTreePowers.RootedTree.{u_1} (V : Type u_1) [Fintype V] [DecidableEq V] : Type u_1
+number of parameters: 3
+fields:
+  BalancedTreePowers.RootedTree.tree : SimpleGraph V
+  BalancedTreePowers.RootedTree.isTree : self.tree.IsTree
+  BalancedTreePowers.RootedTree.roots : Finset V
+  BalancedTreePowers.RootedTree.roots_nonempty : self.roots.Nonempty
+  BalancedTreePowers.RootedTree.roots_indep : ∀ ⦃r₁ r₂ : V⦄, r₁ ∈ self.roots → r₂ ∈ self.roots → ¬self.tree.Adj r₁ r₂
+  BalancedTreePowers.RootedTree.interior_nonempty : (Finset.univ \ self.roots).Nonempty
+constructor:
+  BalancedTreePowers.RootedTree.mk.{u_1} {V : Type u_1} [Fintype V] [DecidableEq V] (tree : SimpleGraph V)
+    (isTree : tree.IsTree) (roots : Finset V) (roots_nonempty : roots.Nonempty)
+    (roots_indep : ∀ ⦃r₁ r₂ : V⦄, r₁ ∈ roots → r₂ ∈ roots → ¬tree.Adj r₁ r₂)
+    (interior_nonempty : (Finset.univ \ roots).Nonempty) : BalancedTreePowers.RootedTree V
+def BalancedTreePowers.RootedTree.interior.{u_1} : {V : Type u_1} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → Finset V :=
+fun {V : Type u_1} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) => Finset.univ \ T.roots
+def BalancedTreePowers.RootedTree.edgesMeeting.{u_1} : {V : Type u_1} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → Finset V → Finset (Sym2 V) :=
+fun {V : Type u_1} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) (U : Finset V) =>
+  {e ∈ T.tree.edgeFinset | ∃ v ∈ U, v ∈ e}
+def BalancedTreePowers.RootedTree.meetCount.{u_1} : {V : Type u_1} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → Finset V → ℕ :=
+fun {V : Type u_1} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) (U : Finset V) =>
+  (T.edgesMeeting U).card
+def BalancedTreePowers.RootedTree.density.{u_1} : {V : Type u_1} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → ℝ :=
+fun {V : Type u_1} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) =>
+  ↑(BalancedTreePowers.edgeCount T.tree) / ↑T.interior.card
+def BalancedTreePowers.RootedTree.IsBalanced.{u_1} : {V : Type u_1} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → Prop :=
+fun {V : Type u_1} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) =>
+  ∀ U ⊆ T.interior, T.density * ↑U.card ≤ ↑(T.meetCount U)
+@[reducible] def BalancedTreePowers.RootedTree.TreePowerVertex.{u_1} : {V : Type u_1} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → ℕ → Type u_1 :=
+fun {V : Type u_1} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) (k : ℕ) =>
+  ↥T.roots ⊕ Fin k × ↥T.interior
+def BalancedTreePowers.RootedTree.treePowerGraph.{u_1} : {V : Type u_1} →
+  [inst : Fintype V] →
+    [inst_1 : DecidableEq V] → (T : BalancedTreePowers.RootedTree V) → (k : ℕ) → SimpleGraph (T.TreePowerVertex k) :=
+fun {V : Type u_1} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) (k : ℕ) =>
+  {
+    Adj := fun (a b : T.TreePowerVertex k) =>
+      match a, b with
+      | Sum.inl val, Sum.inl val_1 => False
+      | Sum.inl r, Sum.inr (fst, u) => T.tree.Adj ↑r ↑u
+      | Sum.inr (fst, u), Sum.inl r => T.tree.Adj ↑u ↑r
+      | Sum.inr (i, u), Sum.inr (j, v) => i = j ∧ T.tree.Adj ↑u ↑v,
+    symm := ⋯, loopless := ⋯ }
+def BalancedTreePowers.RootedTree.EveryNonRootHasRootNeighbour.{u_1} : {V : Type u_1} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → Prop :=
+fun {V : Type u_1} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) =>
+  ∀ v ∈ T.interior, ∃ r ∈ T.roots, T.tree.Adj v r
+def BalancedTreePowers.RootedTree.nonemptyInteriorSubsets.{u_1} : {V : Type u_1} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → Finset (Finset V) :=
+fun {V : Type u_1} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) =>
+  Finset.filter Finset.Nonempty T.interior.powerset
+def BalancedTreePowers.RootedTree.maxDensity.{u_1} : {V : Type u_1} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → ℝ :=
+fun {V : Type u_1} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) =>
+  T.nonemptyInteriorSubsets.sup' ⋯ fun (U : Finset V) => ↑(T.eCount U) / ↑U.card
+def BalancedTreePowers.RootedTree.eCount.{u_1} : {V : Type u_1} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → Finset V → ℕ :=
+fun {V : Type u_1} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) (U : Finset V) =>
+  (T.edgesOn U).card
+def BalancedTreePowers.RootedTree.treePowerProj.{u_1} : {V : Type u_1} →
+  [inst : Fintype V] →
+    [inst_1 : DecidableEq V] → (T : BalancedTreePowers.RootedTree V) → (k : ℕ) → T.TreePowerVertex k → V :=
+fun {V : Type u_1} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) (k : ℕ)
+    (x : T.TreePowerVertex k) =>
+  match x with
+  | Sum.inl r => ↑r
+  | Sum.inr (fst, u) => ↑u
+def BalancedTreePowers.RootedTree.treePower.{u_1} : {V : Type u_1} →
+  [inst : Fintype V] →
+    [inst_1 : DecidableEq V] →
+      (T : BalancedTreePowers.RootedTree V) → (k : ℕ) → BalancedTreePowers.BipartiteGraph (T.TreePowerVertex k) :=
+fun {V : Type u_1} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) (k : ℕ) =>
+  { graph := T.treePowerGraph k, side := fun (x : T.TreePowerVertex k) => T.canonicalSide (T.treePowerProj k x),
+    proper := ⋯ }
+def BalancedTreePowers.TheoremTwoStmt : Prop :=
+∀ {V : Type} [inst : Fintype V] [inst_1 : DecidableEq V] (T : BalancedTreePowers.RootedTree V) (k : ℕ),
+  1 ≤ k →
+    T.EveryNonRootHasRootNeighbour →
+      (∃ (C : ℝ),
+          0 < C ∧ ∀ (n : ℕ), ↑(BalancedTreePowers.ex n (T.treePower k).graph) ≤ C * ↑n ^ (2 - 1 / T.maxDensity)) ∧
+        ∀ (flip : Bool),
+          ∃ (C : ℝ),
+            0 < C ∧
+              ∀ (n : ℕ), ↑(BalancedTreePowers.exBipartite n (T.treePower k) flip) ≤ C * ↑n ^ (2 - 1 / T.maxDensity)
+def BC.Upper : {X : Type} → SimpleGraph X → ℝ → Prop :=
+fun {X : Type} (F : SimpleGraph X) (e : ℝ) =>
+  ∃ (C : ℝ), 0 < C ∧ ∃ (n₀ : ℕ), ∀ n ≥ n₀, ↑(BalancedTreePowers.ex n F) ≤ C * ↑n ^ e
+def BC.StrictlyBalanced : {V : Type} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → Prop :=
+fun {V : Type} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) =>
+  T.IsBalanced ∧ ∀ U ⊆ T.interior, U.Nonempty → U ≠ T.interior → T.density * ↑U.card < ↑(T.meetCount U)
+def BC.host : {N : ℕ} → (Fin N → Fin N → Prop) → SimpleGraph (Fin N ⊕ Fin N) :=
+fun {N : ℕ} (E : Fin N → Fin N → Prop) =>
+  {
+    Adj := fun (a b : Fin N ⊕ Fin N) =>
+      match a, b with
+      | Sum.inl i, Sum.inr j => E i j
+      | Sum.inr j, Sum.inl i => E i j
+      | x, x_1 => False,
+    symm := ⋯, loopless := ⋯ }
+def BC.chance : {α : Type} → [Fintype α] → (α → Prop) → ℝ :=
+fun {α : Type} [Fintype α] (P : α → Prop) => ↑(Finset.filter P Finset.univ).card / ↑(Fintype.card α)
+@[reducible] def BC.Word : Type → ℕ → Type :=
+fun (Ω : Type) (L : ℕ) => Fin L → Ω
+def BC.links : {Ω : Type} → {L : ℕ} → (Ω → Ω → Prop) → BC.Word Ω L → BC.Word Ω L → Prop :=
+fun {Ω : Type} {L : ℕ} (R : Ω → Ω → Prop) (x y : BC.Word Ω L) => ∀ (h : Fin L), R (x h) (y h)
+def Density.RationalDensity : ℝ → Prop :=
+fun (ρ : ℝ) => ∃ (p : ℕ) (d : ℕ), 0 < d ∧ ρ = ↑p / ↑d
+def Density.LowerAt : {U : Type} → SimpleGraph U → ℝ → Prop :=
+fun {U : Type} (H : SimpleGraph U) (γ : ℝ) =>
+  ∃ (C : ℝ), 0 < C ∧ ∃ (n₀ : ℕ), ∀ n ≥ n₀, C * ↑n ^ γ ≤ ↑(BalancedTreePowers.ex n H)
+def Density.LeafRooted : {V : Type} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → Prop :=
+fun {V : Type} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) =>
+  ∀ (v : V), v ∈ T.roots ↔ T.tree.degree v = 1
+def Density.bareSet : {V : Type} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → Finset V :=
+fun {V : Type} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) =>
+  {v ∈ T.interior | ∀ a ∈ T.roots, ¬T.tree.Adj v a}
+def Density.padTree : {V : Type} →
+  [inst : Fintype V] →
+    [inst_1 : DecidableEq V] →
+      (T : BalancedTreePowers.RootedTree V) → BalancedTreePowers.RootedTree (Density.PadVertex T) :=
+fun {V : Type} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) =>
+  { tree := Density.padGraph T, isTree := ⋯, roots := Density.padRoots T, roots_nonempty := ⋯, roots_indep := ⋯,
+    interior_nonempty := ⋯ }
+def Density.hubMass : ℝ → ℕ → ℝ :=
+fun (ρ : ℝ) (r : ℕ) => 1 + ↑r - ρ
+def Density.ceiling : ℝ → ℕ → ℝ :=
+fun (ρ : ℝ) (r : ℕ) => ρ + Density.hubMass ρ r / ↑r
+def Density.spectrum : ℝ → Bool → Set ℝ :=
+fun (ρ : ℝ) (leaves : Bool) =>
+  {γ : ℝ |
+    ∃ (V : Type) (x : Fintype V) (x_1 : DecidableEq V) (T : BalancedTreePowers.RootedTree V),
+      T.IsBalanced ∧
+        T.density = ρ ∧
+          (leaves = true → Density.LeafRooted T) ∧ ∃ (k : ℕ), 0 < k ∧ Density.LowerAt (T.treePowerGraph k) γ}
+def Endpoint.strictSpectrum : ℝ → Bool → Set ℝ :=
+fun (ρ : ℝ) (leaves : Bool) =>
+  {γ : ℝ |
+    ∃ (V : Type) (x : Fintype V) (x_1 : DecidableEq V) (T : BalancedTreePowers.RootedTree V),
+      BC.StrictlyBalanced T ∧
+        T.density = ρ ∧
+          (leaves = true → Density.LeafRooted T) ∧ ∃ (k : ℕ), 0 < k ∧ Density.LowerAt (T.treePowerGraph k) γ}
+structure Density.Skeleton (ρ : ℝ) (I : Type) [Fintype I] [DecidableEq I] : Type
+number of parameters: 4
+fields:
+  Density.Skeleton.top : I
+  Density.Skeleton.parent : I → I
+  Density.Skeleton.height : I → ℕ
+  Density.Skeleton.top_height : self.height self.top = 0
+  Density.Skeleton.step : ∀ (i : I), i ≠ self.top → self.height (self.parent i) + 1 = self.height i
+  Density.Skeleton.roots : I → ℕ
+  Density.Skeleton.roots_pos : ∃ (i : I), 0 < self.roots i
+  Density.Skeleton.load : I → ℝ
+  Density.Skeleton.range : ∀ (i : I), 0 ≤ self.load i ∧ self.load i ≤ 1
+  Density.Skeleton.mass : ∀ (i : I),
+      ((↑(self.roots i) + if i = self.top then 0 else 1 - self.load i) +
+          ∑ j : I, if j ≠ self.top ∧ self.parent j = i then self.load j else 0) =
+        ρ
+constructor:
+  Density.Skeleton.mk {ρ : ℝ} {I : Type} [Fintype I] [DecidableEq I] (top : I) (parent : I → I) (height : I → ℕ)
+    (top_height : height top = 0) (step : ∀ (i : I), i ≠ top → height (parent i) + 1 = height i) (roots : I → ℕ)
+    (roots_pos : ∃ (i : I), 0 < roots i) (load : I → ℝ) (range : ∀ (i : I), 0 ≤ load i ∧ load i ≤ 1)
+    (mass :
+      ∀ (i : I),
+        ((↑(roots i) + if i = top then 0 else 1 - load i) + ∑ j : I, if j ≠ top ∧ parent j = i then load j else 0) =
+          ρ) :
+    Density.Skeleton ρ I
+def Density.Skeleton.tree : {ρ : ℝ} →
+  {I : Type} →
+    [inst : Fintype I] →
+      [inst_1 : DecidableEq I] → (S : Density.Skeleton ρ I) → BalancedTreePowers.RootedTree S.Vertex :=
+fun {ρ : ℝ} {I : Type} [Fintype I] [DecidableEq I] (S : Density.Skeleton ρ I) =>
+  { tree := S.graph, isTree := ⋯, roots := S.rootSet, roots_nonempty := ⋯, roots_indep := ⋯, interior_nonempty := ⋯ }
+structure Density.Scaffold (B : Type) [Fintype B] [DecidableEq B] : Type
+number of parameters: 3
+fields:
+  Density.Scaffold.top : B
+  Density.Scaffold.parent : B → B
+  Density.Scaffold.height : B → ℕ
+  Density.Scaffold.top_height : self.height self.top = 0
+  Density.Scaffold.step : ∀ (b : B), b ≠ self.top → self.height (self.parent b) + 1 = self.height b
+  Density.Scaffold.roots : B → ℕ
+  Density.Scaffold.roots_pos : ∃ (b : B), 0 < self.roots b
+  Density.Scaffold.load : B → ℝ
+  Density.Scaffold.range : ∀ (b : B), 0 ≤ self.load b ∧ self.load b ≤ 1
+constructor:
+  Density.Scaffold.mk {B : Type} [Fintype B] [DecidableEq B] (top : B) (parent : B → B) (height : B → ℕ)
+    (top_height : height top = 0) (step : ∀ (b : B), b ≠ top → height (parent b) + 1 = height b) (roots : B → ℕ)
+    (roots_pos : ∃ (b : B), 0 < roots b) (load : B → ℝ) (range : ∀ (b : B), 0 ≤ load b ∧ load b ≤ 1) :
+    Density.Scaffold B
+structure Density.Chain (ρ s t : ℝ) : Type
+number of parameters: 3
+fields:
+  Density.Chain.len : ℕ
+  Density.Chain.pos : 0 < self.len
+  Density.Chain.roots : Fin self.len → ℕ
+  Density.Chain.load : ℕ → ℝ
+  Density.Chain.start : self.load 0 = s
+  Density.Chain.finish : self.load self.len = t
+  Density.Chain.range : ∀ j ≤ self.len, 0 ≤ self.load j ∧ self.load j ≤ 1
+  Density.Chain.step : ∀ (j : Fin self.len), self.load (↑j + 1) = self.load ↑j + (1 + ↑(self.roots j) - ρ)
+constructor:
+  Density.Chain.mk {ρ s t : ℝ} (len : ℕ) (pos : 0 < len) (roots : Fin len → ℕ) (load : ℕ → ℝ) (start : load 0 = s)
+    (finish : load len = t) (range : ∀ j ≤ len, 0 ≤ load j ∧ load j ≤ 1)
+    (step : ∀ (j : Fin len), load (↑j + 1) = load ↑j + (1 + ↑(roots j) - ρ)) : Density.Chain ρ s t
+def Envelope.defect : ℝ → Bool → ℝ :=
+fun (x : ℝ) (L : Bool) => sSup (Density.spectrum x L) - sSup (Endpoint.strictSpectrum x L)
+@[reducible] def Envelope.boundedSpectrum : ℝ → Bool → ℕ → Set ℝ :=
+fun (ρ : ℝ) (leaves : Bool) (b : ℕ) => Envelope.spectrum ρ leaves b false
+@[reducible] def Envelope.exactSpectrum : ℝ → Bool → ℕ → Set ℝ :=
+fun (ρ : ℝ) (leaves : Bool) (b : ℕ) => Envelope.spectrum ρ leaves b true
+def Envelope.bareCount : {V : Type} →
+  [inst : Fintype V] → [inst_1 : DecidableEq V] → BalancedTreePowers.RootedTree V → ℕ :=
+fun {V : Type} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V) => (Density.bareSet T).card
+def Envelope.spectrum : ℝ → Bool → ℕ → Bool → Set ℝ :=
+fun (ρ : ℝ) (leaves : Bool) (b : ℕ) (exact : Bool) =>
+  {γ : ℝ |
+    ∃ (V : Type) (x : Fintype V) (x_1 : DecidableEq V) (T : BalancedTreePowers.RootedTree V),
+      T.IsBalanced ∧
+        T.density = ρ ∧
+          (leaves = true → Density.LeafRooted T) ∧
+            (if exact = true then Envelope.bareCount T = b else Envelope.bareCount T ≤ b) ∧
+              ∃ (k : ℕ), 0 < k ∧ Density.LowerAt (T.treePowerGraph k) γ}
+def Envelope.denom : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ :=
+fun (r A B i L : ℕ) => (r * i + 1 + L) * B / A
+def Envelope.slope : ℕ → ℕ → ℕ → ℕ → ℕ → ℝ :=
+fun (r A B i L : ℕ) => ↑(r + 1) - ↑((r - 1) * i + 1 + L) / ↑(Envelope.denom r A B i L)
+def Envelope.indices : ℕ → ℕ → Finset (ℕ × ℕ) :=
+fun (b A : ℕ) => insert (0, 0) ((Finset.Icc 1 b).product (Finset.range A))
+def Envelope.score : ℝ → ℕ → ℕ → ℕ → ℕ × ℕ → ℝ :=
+fun (ρ : ℝ) (r A B : ℕ) (x : ℕ × ℕ) => if x.1 = 0 then ρ else Envelope.slope r A B x.1 x.2
+def Envelope.C : ℝ → ℕ → ℕ → ℕ → ℕ → ℝ :=
+fun (ρ : ℝ) (r A B b : ℕ) => (Envelope.indices b A).sup' ⋯ (Envelope.score ρ r A B)
+def Envelope.Good : ℝ → ℕ → Prop :=
+fun (ρ : ℝ) (r : ℕ) =>
+  ∀ β < 2 - 1 / Density.ceiling ρ r,
+    ∃ (I : Type) (x : Fintype I) (x_1 : DecidableEq I) (S : Density.Skeleton ρ I) (k : ℕ) (γ : ℝ),
+      0 < k ∧ β < γ ∧ Density.LowerAt (S.tree.treePowerGraph k) γ
+def Envelope.skeletonBody : {ρ : ℝ} →
+  {I : Type} → [inst : Fintype I] → [inst_1 : DecidableEq I] → Density.Skeleton ρ I → Caterpillar.Body ρ :=
+fun {ρ : ℝ} {I : Type} [inst : Fintype I] [inst_1 : DecidableEq I] (S : Density.Skeleton ρ I) =>
+  { V := I, finite := inst, eqd := inst_1,
+    sc :=
+      { top := S.top, parent := S.parent, height := S.height, top_height := ⋯, step := ⋯, roots := S.roots,
+        roots_pos := ⋯, load := fun (i : I) => if i = S.top then 1 else S.load i, range := ⋯ },
+    pay := ⋯ }
+def Envelope.skeletonFragment : {ρ : ℝ} →
+  {I : Type} →
+    [inst : Fintype I] →
+      [inst_1 : DecidableEq I] →
+        (S : Density.Skeleton ρ I) →
+          (∀ (i : I), 0 < S.roots i) → (c : ℕ) → (Envelope.skeletonBody S).pattern.Fragment S.tree c :=
+fun {ρ : ℝ} {I : Type} [Fintype I] [DecidableEq I] (S : Density.Skeleton ρ I) (hm : ∀ (i : I), 0 < S.roots i) (c : ℕ) =>
+  { base := Sum.inl,
+    root := fun (a : (Envelope.skeletonBody S).pattern.Root c) => Sum.inr ((Envelope.skeletonSlots✝ S hm c) a),
+    base_inj := ⋯, root_inj := ⋯, interior := ⋯, rooted := ⋯, edge := ⋯, near := ⋯, far := ⋯ }
+def Envelope.winScore : ℝ → ℕ → ℕ × ℕ → ℝ :=
+fun (ρ : ℝ) (r : ℕ) (x : ℕ × ℕ) =>
+  if x.1 = 0 then ρ else ↑(r + 1) - ↑((r - 1) * x.1 + 1 + x.2) / ↑⌊↑(r * x.1 + 1 + x.2) / (↑r + 1 - ρ)⌋₊
+def Envelope.Window : ℝ → ℕ → ℕ → ℝ :=
+fun (ρ : ℝ) (r b : ℕ) => (Envelope.indices b r).sup' ⋯ (Envelope.winScore ρ r)
+def Filters.prob : ℕ → ℝ :=
+fun (b : ℕ) => 1 / 2 ^ b
+def Filters.cone : {Ω : Type} → [Fintype Ω] → (Ω → Ω → Prop) → Finset Ω → Finset Ω :=
+fun {Ω : Type} [Fintype Ω] (R : Ω → Ω → Prop) (B : Finset Ω) => {x : Ω | ∀ y ∈ B, ∃ (z : Ω), R y z ∧ R x z}
+def Filters.common : {Ω : Type} → [Fintype Ω] → {h : ℕ} → (Ω → Ω → Prop) → (Fin h → Ω) → Finset Ω :=
+fun {Ω : Type} [Fintype Ω] {h : ℕ} (R : Ω → Ω → Prop) (w : Fin h → Ω) => {x : Ω | ∀ (i : Fin h), R (w i) x}
+def Filters.vol : {Ω : Type} → [Fintype Ω] → Finset Ω → ℝ :=
+fun {Ω : Type} [Fintype Ω] (S : Finset Ω) => ↑S.card / ↑(Fintype.card Ω)
+def Filters.capped : {Ω : Type} → [Fintype Ω] → ℕ → ℕ → Finset Ω → ℝ :=
+fun {Ω : Type} [Fintype Ω] (b r : ℕ) (S : Finset Ω) => max (Filters.vol S) (Filters.prob b ^ r)
+structure Filters.Law (Ω : Type) [Fintype Ω] (b v κ r J : ℕ) : Type
+number of parameters: 7
+fields:
+  Filters.Law.R : Ω → Ω → Prop
+  Filters.Law.sym : ∀ (x y : Ω), self.R x y ↔ self.R y x
+  Filters.Law.single : ∀ (x : Ω), BC.chance (self.R x) = Filters.prob b
+  Filters.Law.rare : ∀ h ≤ r,
+      (BC.chance fun (w : Fin h → Ω) => Filters.vol (Filters.common self.R w) ≠ Filters.prob b ^ h) ≤
+        Filters.prob b ^ (r * J)
+  Filters.Law.large : ∀ (B : Finset Ω),
+      Filters.prob b ^ κ ≤ Filters.vol B → Filters.vol (Filters.cone self.R B) ≤ 2 ^ v * Filters.prob b
+  Filters.Law.count : ∀ (P : Filters.Pattern),
+      P.price ≤ r →
+        ∀ (S : P.V → Finset Ω),
+          BC.chance (Incidence.placements self.R S P.edges) ≤
+            2 * Filters.prob b ^ P.edges.card * ∏ i : P.V, Filters.capped b r (S i)
+constructor:
+  Filters.Law.mk {Ω : Type} [Fintype Ω] {b v κ r J : ℕ} (R : Ω → Ω → Prop) (sym : ∀ (x y : Ω), R x y ↔ R y x)
+    (single : ∀ (x : Ω), BC.chance (R x) = Filters.prob b)
+    (rare :
+      ∀ h ≤ r,
+        (BC.chance fun (w : Fin h → Ω) => Filters.vol (Filters.common R w) ≠ Filters.prob b ^ h) ≤
+          Filters.prob b ^ (r * J))
+    (large :
+      ∀ (B : Finset Ω), Filters.prob b ^ κ ≤ Filters.vol B → Filters.vol (Filters.cone R B) ≤ 2 ^ v * Filters.prob b)
+    (count :
+      ∀ (P : Filters.Pattern),
+        P.price ≤ r →
+          ∀ (S : P.V → Finset Ω),
+            BC.chance (Incidence.placements R S P.edges) ≤
+              2 * Filters.prob b ^ P.edges.card * ∏ i : P.V, Filters.capped b r (S i)) :
+    Filters.Law Ω b v κ r J
+def Filters.allowed : {Ω : Type} →
+  [Fintype Ω] → {c : ℕ} → (Ω → Ω → Prop) → (h : ℕ) → (Fin (Filters.slots c h) → Ω) → Finset Ω :=
+fun {Ω : Type} [Fintype Ω] {c : ℕ} (R : Ω → Ω → Prop) (h : ℕ) (w : Fin (Filters.slots c h) → Ω) =>
+  if h = 0 then Filters.cone R (Finset.image w Finset.univ) else Filters.common R w
+def Filters.wordCap : {Ω : Type} → [Fintype Ω] → {L n : ℕ} → (Ω → Ω → Prop) → ℕ → ℕ → (Fin n → BC.Word Ω L) → ℝ :=
+fun {Ω : Type} [Fintype Ω] {L n : ℕ} (R : Ω → Ω → Prop) (b r : ℕ) (w : Fin n → BC.Word Ω L) =>
+  ∏ i : Fin L, Filters.capped b r (Filters.common R fun (t : Fin n) => w t i)
+def Filters.vertexCap : {Ω : Type} →
+  [Fintype Ω] → {c L : ℕ} → (Ω → Ω → Prop) → ℕ → ℕ → (h : ℕ) → (Fin (Filters.slots c h) → BC.Word Ω L) → ℝ :=
+fun {Ω : Type} [Fintype Ω] {c L : ℕ} (R : Ω → Ω → Prop) (b r h : ℕ) (w : Fin (Filters.slots c h) → BC.Word Ω L) =>
+  ∏ i : Fin L, Filters.capped b r (Filters.allowed R h fun (t : Fin (Filters.slots c h)) => w t i)
+def Filters.acceptable : {Ω : Type} →
+  [Fintype Ω] → {c L : ℕ} → (Ω → Ω → Prop) → ℕ → ℕ → (h : ℕ) → (Fin (Filters.slots c h) → BC.Word Ω L) → Prop :=
+fun {Ω : Type} [Fintype Ω] {c L : ℕ} (R : Ω → Ω → Prop) (b r h : ℕ) (w : Fin (Filters.slots c h) → BC.Word Ω L) =>
+  h ≠ 0 → Filters.wordCap R b r w ≤ (2 * Filters.prob b ^ h) ^ L
+def Filters.fee : {Ω : Type} →
+  [Fintype Ω] → {c L : ℕ} → (Ω → Ω → Prop) → ℕ → ℕ → (h : ℕ) → ℕ → (Fin (Filters.slots c h) → BC.Word Ω L) → ℝ :=
+fun {Ω : Type} [Fintype Ω] {c L : ℕ} (R : Ω → Ω → Prop) (b r h k : ℕ) (w : Fin (Filters.slots c h) → BC.Word Ω L) =>
+  if Filters.acceptable R b r h w then Filters.vertexCap R b r h w ^ k else 0
+def Filters.rankNeed : ℕ → ℕ → ℕ → ℕ → ℕ :=
+fun (b m r J : ℕ) => m * (r + 2) + 2 * b * (r * J + r * r + 2 * r + 1)
+def Filters.Enough : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Prop :=
+fun (M r a b v κ : ℕ) => (a + 1) * r + b + 2 + κ * ((a + 1) * M + 1 + (v + 1) * M) ≤ κ * b * r
+def Filters.level : ℕ → ℕ → ℕ → ℕ :=
+fun (a b r : ℕ) => (a + 2) * r + b + 4
+@[reducible] def Filters.Ind : ℕ → Type :=
+fun (N : ℕ) => Fin N ⊕ Fin N
+@[reducible] def Filters.Trial : Type → ℕ → ℕ → Type :=
+fun (Ω : Type) (L N : ℕ) => Filters.Ind N → BC.Word Ω L
+def Filters.edge : {Ω : Type} → {L N : ℕ} → (Ω → Ω → Prop) → Filters.Trial Ω L N → Fin N → Fin N → Prop :=
+fun {Ω : Type} {L N : ℕ} (R : Ω → Ω → Prop) (x : Filters.Trial Ω L N) (i j : Fin N) =>
+  BC.links R (x (Sum.inl i)) (x (Sum.inr j))
+def Filters.Safe : {Ω : Type} → [Fintype Ω] → {L N : ℕ} → (Ω → Ω → Prop) → ℕ → ℕ → Filters.Trial Ω L N → Prop :=
+fun {Ω : Type} [Fintype Ω] {L N : ℕ} (R : Ω → Ω → Prop) (b r : ℕ) (x : Filters.Trial Ω L N) =>
+  ∀ h ≤ r,
+    ∀ (f : Fin h → Filters.Ind N),
+      Function.Injective f → (Filters.wordCap R b r fun (i : Fin h) => x (f i)) ≤ (2 * Filters.prob b ^ h) ^ L
+@[reducible] def Filters.Pattern.Family : Filters.Pattern → ℕ → ℕ → Type → Type :=
+fun (P : Filters.Pattern) (c L : ℕ) (Ω : Type) => P.Root c → BC.Word Ω L
+@[reducible] def Filters.Pattern.Copies : Filters.Pattern → ℕ → ℕ → Type → Type :=
+fun (P : Filters.Pattern) (k L : ℕ) (Ω : Type) => Fin k → Fin L → P.V → Ω
+@[reducible] def Filters.Pattern.Record : Filters.Pattern → ℕ → ℕ → ℕ → Type → Type :=
+fun (P : Filters.Pattern) (c k L : ℕ) (Ω : Type) => P.Part c k → BC.Word Ω L
+def Filters.Pattern.reads : {Ω : Type} →
+  {c L : ℕ} → (P : Filters.Pattern) → P.Family c L Ω → (x : P.V) → Fin (Filters.slots c (P.roots x)) → BC.Word Ω L :=
+fun {Ω : Type} {c L : ℕ} (P : Filters.Pattern) (y : P.Family c L Ω) (x : P.V) (j : Fin (Filters.slots c (P.roots x))) =>
+  y ⟨x, j⟩
+def Filters.Pattern.needs : {Ω : Type} →
+  [Fintype Ω] → {c L : ℕ} → (Ω → Ω → Prop) → (P : Filters.Pattern) → P.Family c L Ω → Fin L → P.V → Finset Ω :=
+fun {Ω : Type} [Fintype Ω] {c L : ℕ} (R : Ω → Ω → Prop) (P : Filters.Pattern) (y : P.Family c L Ω) (l : Fin L)
+    (x : P.V) =>
+  Filters.allowed R (P.roots x) fun (j : Fin (Filters.slots c (P.roots x))) => y ⟨x, j⟩ l
+def Filters.Pattern.Trace : {Ω : Type} →
+  [Fintype Ω] → {c k L : ℕ} → (Ω → Ω → Prop) → (P : Filters.Pattern) → P.Family c L Ω → P.Copies k L Ω → Prop :=
+fun {Ω : Type} [Fintype Ω] {c k L : ℕ} (R : Ω → Ω → Prop) (P : Filters.Pattern) (y : P.Family c L Ω)
+    (z : P.Copies k L Ω) =>
+  ∀ (i : Fin k) (l : Fin L), Incidence.placements R (Filters.Pattern.needs R P y l) P.edges (z i l)
+def Filters.Pattern.Clean : {Ω : Type} →
+  [Fintype Ω] → {c L : ℕ} → (Ω → Ω → Prop) → (P : Filters.Pattern) → ℕ → ℕ → P.Family c L Ω → Prop :=
+fun {Ω : Type} [Fintype Ω] {c L : ℕ} (R : Ω → Ω → Prop) (P : Filters.Pattern) (b r : ℕ) (y : P.Family c L Ω) =>
+  ∀ (x : P.V), Filters.acceptable R b r (P.roots x) (P.reads y x)
+def Filters.Pattern.split : (P : Filters.Pattern) →
+  (c k L : ℕ) → (Ω : Type) → P.Record c k L Ω ≃ P.Family c L Ω × P.Copies k L Ω :=
+fun (P : Filters.Pattern) (c k L : ℕ) (Ω : Type) =>
+  {
+    toFun := fun (w : P.Record c k L Ω) =>
+      (fun (x : P.Root c) => w (Sum.inl x), fun (i : Fin k) (l : Fin L) (x : P.V) => w (Sum.inr (i, x)) l),
+    invFun := fun (z : P.Family c L Ω × P.Copies k L Ω) (x : P.Part c k) =>
+      match x with
+      | Sum.inl a => z.1 a
+      | Sum.inr (i, x) => fun (l : Fin L) => z.2 i l x,
+    left_inv := ⋯, right_inv := ⋯ }
+def Filters.Pattern.Occurs : {Ω : Type} →
+  [Fintype Ω] → {c k L : ℕ} → (Ω → Ω → Prop) → (P : Filters.Pattern) → P.Record c k L Ω → Prop :=
+fun {Ω : Type} [Fintype Ω] {c k L : ℕ} (R : Ω → Ω → Prop) (P : Filters.Pattern) (w : P.Record c k L Ω) =>
+  Filters.Pattern.Trace R P ((P.split c k L Ω) w).1 ((P.split c k L Ω) w).2
+def Filters.Pattern.Hit : {Ω : Type} →
+  [Fintype Ω] → {c k L : ℕ} → (Ω → Ω → Prop) → (P : Filters.Pattern) → ℕ → ℕ → P.Record c k L Ω → Prop :=
+fun {Ω : Type} [Fintype Ω] {c k L : ℕ} (R : Ω → Ω → Prop) (P : Filters.Pattern) (b r : ℕ) (w : P.Record c k L Ω) =>
+  Filters.Pattern.Clean R P b r ((P.split c k L Ω) w).1 ∧ Filters.Pattern.Occurs R P w
+def Filters.Pattern.Appears : {Ω : Type} →
+  [Fintype Ω] → {L N : ℕ} → (Ω → Ω → Prop) → Filters.Pattern → ℕ → ℕ → Filters.Trial Ω L N → Prop :=
+fun {Ω : Type} [Fintype Ω] {L N : ℕ} (R : Ω → Ω → Prop) (P : Filters.Pattern) (c k : ℕ) (x : Filters.Trial Ω L N) =>
+  ∃ (f : P.Part c k → Filters.Ind N), Function.Injective f ∧ Filters.Pattern.Occurs R P (x ∘ f)
+def Filters.Pattern.curryRoots : (P : Filters.Pattern) →
+  (c L : ℕ) → (Ω : Type) → P.Family c L Ω ≃ ((i : P.V) → Fin (Filters.slots c (P.roots i)) → BC.Word Ω L) :=
+fun (P : Filters.Pattern) (c L : ℕ) (Ω : Type) =>
+  { toFun := fun (y : P.Family c L Ω) (i : P.V) (j : Fin (Filters.slots c (P.roots i))) => y ⟨i, j⟩,
+    invFun := fun (z : (i : P.V) → Fin (Filters.slots c (P.roots i)) → BC.Word Ω L) (a : P.Root c) => z a.fst a.snd,
+    left_inv := ⋯, right_inv := ⋯ }
+def Filters.Pattern.Fragment.recordVertex : {c k : ℕ} →
+  {P : Filters.Pattern} →
+    {V : Type} →
+      [inst : Fintype V] →
+        [inst_1 : DecidableEq V] →
+          {T : BalancedTreePowers.RootedTree V} → P.Fragment T c → P.Part c k → T.TreePowerVertex k :=
+fun {c k : ℕ} {P : Filters.Pattern} {V : Type} [Fintype V] [DecidableEq V] {T : BalancedTreePowers.RootedTree V}
+    (F : P.Fragment T c) (x : P.Part c k) =>
+  match x with
+  | Sum.inl a => Sum.inl ⟨F.root a, ⋯⟩
+  | Sum.inr (i, a) => Sum.inr (i, ⟨F.base a, ⋯⟩)
+def Filters.slots : ℕ → ℕ → ℕ :=
+fun (c r : ℕ) => if r = 0 then c else r
+def Filters.charge : ℕ → ℕ :=
+fun (r : ℕ) => if r = 0 then 1 else r
+structure Filters.Pattern : Type 1
+number of parameters: 0
+fields:
+  Filters.Pattern.V : Type
+  Filters.Pattern.finite : Fintype self.V
+  Filters.Pattern.eqd : DecidableEq self.V
+  Filters.Pattern.ne : Nonempty self.V
+  Filters.Pattern.edges : Finset (self.V × self.V)
+  Filters.Pattern.loopless : ∀ x ∈ self.edges, x.1 ≠ x.2
+  Filters.Pattern.directed : ∀ x ∈ self.edges, x.swap ∉ self.edges
+  Filters.Pattern.roots : self.V → ℕ
+constructor:
+  Filters.Pattern.mk (V : Type) [finite : Fintype V] [eqd : DecidableEq V] (ne : Nonempty V) (edges : Finset (V × V))
+    (loopless : ∀ x ∈ edges, x.1 ≠ x.2) (directed : ∀ x ∈ edges, x.swap ∉ edges) (roots : V → ℕ) : Filters.Pattern
+@[reducible] def Filters.Pattern.Root : Filters.Pattern → ℕ → Type :=
+fun (P : Filters.Pattern) (c : ℕ) => (i : P.V) × Fin (Filters.slots c (P.roots i))
+@[reducible] def Filters.Pattern.Part : Filters.Pattern → ℕ → ℕ → Type :=
+fun (P : Filters.Pattern) (c k : ℕ) => P.Root c ⊕ Fin k × P.V
+@[reducible] def Filters.Pattern.size : Filters.Pattern → ℕ :=
+fun (P : Filters.Pattern) => Fintype.card P.V
+def Filters.Pattern.demand : Filters.Pattern → ℕ :=
+fun (P : Filters.Pattern) => ∑ v : P.V, Filters.charge (P.roots v)
+def Filters.Pattern.price : Filters.Pattern → ℕ :=
+fun (P : Filters.Pattern) => P.edges.card + P.demand
+structure Filters.Pattern.Fragment (P : Filters.Pattern) {W : Type} [Fintype W] [DecidableEq W]
+  (T : BalancedTreePowers.RootedTree W) (c : ℕ) : Type
+number of parameters: 6
+fields:
+  Filters.Pattern.Fragment.base : P.V → W
+  Filters.Pattern.Fragment.root : P.Root c → W
+  Filters.Pattern.Fragment.base_inj : Function.Injective self.base
+  Filters.Pattern.Fragment.root_inj : Function.Injective self.root
+  Filters.Pattern.Fragment.interior : ∀ (a : P.V), self.base a ∈ T.interior
+  Filters.Pattern.Fragment.rooted : ∀ (a : P.Root c), self.root a ∈ T.roots
+  Filters.Pattern.Fragment.edge : ∀ x ∈ P.edges, T.tree.Adj (self.base x.1) (self.base x.2)
+  Filters.Pattern.Fragment.near : ∀ (i : P.V) (l : Fin (Filters.slots c (P.roots i))),
+      P.roots i ≠ 0 → T.tree.Adj (self.root ⟨i, l⟩) (self.base i)
+  Filters.Pattern.Fragment.far : ∀ (i : P.V) (l : Fin (Filters.slots c (P.roots i))),
+      P.roots i = 0 → ∃ w ∈ T.interior, T.tree.Adj (self.root ⟨i, l⟩) w ∧ T.tree.Adj (self.base i) w
+constructor:
+  Filters.Pattern.Fragment.mk {P : Filters.Pattern} {W : Type} [Fintype W] [DecidableEq W]
+    {T : BalancedTreePowers.RootedTree W} {c : ℕ} (base : P.V → W) (root : P.Root c → W)
+    (base_inj : Function.Injective base) (root_inj : Function.Injective root)
+    (interior : ∀ (a : P.V), base a ∈ T.interior) (rooted : ∀ (a : P.Root c), root a ∈ T.roots)
+    (edge : ∀ x ∈ P.edges, T.tree.Adj (base x.1) (base x.2))
+    (near : ∀ (i : P.V) (l : Fin (Filters.slots c (P.roots i))), P.roots i ≠ 0 → T.tree.Adj (root ⟨i, l⟩) (base i))
+    (far :
+      ∀ (i : P.V) (l : Fin (Filters.slots c (P.roots i))),
+        P.roots i = 0 → ∃ w ∈ T.interior, T.tree.Adj (root ⟨i, l⟩) w ∧ T.tree.Adj (base i) w) :
+    P.Fragment T c
+def Filters.copies : ℕ → ℕ → ℕ → ℕ :=
+fun (a b r : ℕ) => 2 * ((a + 1) * r + b + 2)
+def Exteriors.amplify : {K E : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        {d D : ℕ} →
+          (↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E) →
+            Exteriors.Rows K E d D →ₗ[K] Exteriors.Rows K E d D →ₗ[K] Module.Dual K E :=
+fun {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+    (B : ↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E) =>
+  ∑ i : Fin D, B.compl₂ (LinearMap.proj i) ∘ₗ LinearMap.proj i
+def Exteriors.scalarForm : {K E : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        {M : Type} →
+          [inst_3 : AddCommGroup M] →
+            [inst_4 : Module K M] → (M →ₗ[K] M →ₗ[K] Module.Dual K E) → E → M →ₗ[K] Module.Dual K M :=
+fun {K E : Type} [Field K] [AddCommGroup E] [Module K E] {M : Type} [AddCommGroup M] [Module K M]
+    (C : M →ₗ[K] M →ₗ[K] Module.Dual K E) (e : E) =>
+  C.compr₂ ((Module.Dual.eval K E) e)
+def Exteriors.coordinateTest : {K E : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        {d D : ℕ} → Module.Dual K (Exteriors.Rows K E d D) → Module.Dual K E [⋀^Fin d]→ₗ[K] (Fin D → K) :=
+fun {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ} (η : Module.Dual K (Exteriors.Rows K E d D)) =>
+  AlternatingMap.pi fun (i : Fin D) =>
+    (η ∘ₗ LinearMap.single K (fun (x : Fin D) => ↥(Exteriors.Block K E d)) i).compAlternatingMap
+      (exteriorPower.ιMulti K d)
+@[reducible] def Exteriors.Block : (K E : Type) →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] → [inst_2 : Module K E] → ℕ → Submodule K (ExteriorAlgebra K (Module.Dual K E)) :=
+fun (K E : Type) [Field K] [AddCommGroup E] [Module K E] (d : ℕ) => ⋀[K]^d (Module.Dual K E)
+@[reducible] def Exteriors.Rows : (K E : Type) →
+  [inst : Field K] → [inst_1 : AddCommGroup E] → [Module K E] → ℕ → ℕ → Type :=
+fun (K E : Type) [Field K] [AddCommGroup E] [Module K E] (d D : ℕ) => Fin D → ↥(Exteriors.Block K E d)
+def Exteriors.Kills : {K E : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        {d : ℕ} →
+          {A : Type} →
+            [inst_3 : AddCommGroup A] →
+              [inst_4 : Module K A] → Module.Dual K E [⋀^Fin d]→ₗ[K] A → Submodule K E → Prop :=
+fun {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d : ℕ} {A : Type} [AddCommGroup A] [Module K A]
+    (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) (U : Submodule K E) =>
+  ∀ (v : Fin d → Module.Dual K E), (∀ (i : Fin d), ∀ x ∈ U, (v i) x = 0) → ξ v = 0
+def Exteriors.FirstKill : {K E : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        {d : ℕ} →
+          {A : Type} →
+            [inst_3 : AddCommGroup A] →
+              [inst_4 : Module K A] → Module.Dual K E [⋀^Fin d]→ₗ[K] A → Submodule K E → Submodule K E → Prop :=
+fun {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d : ℕ} {A : Type} [AddCommGroup A] [Module K A]
+    (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) (H U : Submodule K E) =>
+  H ≤ U ∧ Exteriors.Kills ξ U ∧ ∀ (S : Submodule K E), H ≤ S → S < U → ¬Exteriors.Kills ξ S
+def Exteriors.part : {K E : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] → (d : ℕ) → Submodule K E → Submodule K ↥(Exteriors.Block K E d) :=
+fun {K E : Type} [Field K] [AddCommGroup E] [Module K E] (d : ℕ) (U : Submodule K E) =>
+  Submodule.span K
+    {x : ↥(Exteriors.Block K E d) |
+      ∃ (v : Fin d → Module.Dual K E), (∀ (i : Fin d), ∀ y ∈ U, (v i) y = 0) ∧ x = (exteriorPower.ιMulti K d) v}
+def Exteriors.fibre : {K E : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] → (d D : ℕ) → Submodule K E → Submodule K (Exteriors.Rows K E d D) :=
+fun {K E : Type} [Field K] [AddCommGroup E] [Module K E] (d D : ℕ) (U : Submodule K E) =>
+  Submodule.pi Set.univ fun (x : Fin D) => Exteriors.part d U
+def Exteriors.sumPair : {K E : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        {d D : ℕ} →
+          (↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E) →
+            Exteriors.Rows K E d D → Exteriors.Rows K E d D → Module.Dual K E :=
+fun {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+    (B : ↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E)
+    (x y : Exteriors.Rows K E d D) =>
+  ∑ i : Fin D, (B (x i)) (y i)
+def Exteriors.firstKillToMax : {K E A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        [inst_3 : AddCommGroup A] →
+          [inst_4 : Module K A] →
+            [FiniteDimensional K E] →
+              {d j : ℕ} →
+                (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) →
+                  (H : Submodule K E) →
+                    { J : Submodule K E // Exteriors.FirstKill ξ H J ∧ Module.finrank K ↥J = Module.finrank K ↥H + j } →
+                      Exteriors.Minimal.Family ξ H.dualAnnihilator j :=
+fun {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] [FiniteDimensional K E]
+    {d j : ℕ} (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) (H : Submodule K E)
+    (J : { J : Submodule K E // Exteriors.FirstKill ξ H J ∧ Module.finrank K ↥J = Module.finrank K ↥H + j }) =>
+  ⟨(↑J).dualAnnihilator, ⋯⟩
+def Exteriors.Minimal.Vanishes : {K V A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup V] →
+      [inst_2 : Module K V] →
+        [inst_3 : AddCommGroup A] → [inst_4 : Module K A] → {d : ℕ} → V [⋀^Fin d]→ₗ[K] A → Submodule K V → Prop :=
+fun {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A] {d : ℕ}
+    (ξ : V [⋀^Fin d]→ₗ[K] A) (U : Submodule K V) =>
+  ∀ (v : Fin d → V), (∀ (i : Fin d), v i ∈ U) → ξ v = 0
+def Exteriors.Minimal.MaxZero : {K V A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup V] →
+      [inst_2 : Module K V] →
+        [inst_3 : AddCommGroup A] →
+          [inst_4 : Module K A] → {d : ℕ} → V [⋀^Fin d]→ₗ[K] A → Submodule K V → Submodule K V → Prop :=
+fun {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A] {d : ℕ}
+    (ξ : V [⋀^Fin d]→ₗ[K] A) (P U : Submodule K V) =>
+  U ≤ P ∧ Exteriors.Minimal.Vanishes ξ U ∧ ∀ (S : Submodule K V), U < S → S ≤ P → ¬Exteriors.Minimal.Vanishes ξ S
+def Exteriors.Minimal.radical : {K V A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup V] →
+      [inst_2 : Module K V] →
+        [inst_3 : AddCommGroup A] →
+          [inst_4 : Module K A] → {n : ℕ} → V [⋀^Fin (n + 1)]→ₗ[K] A → Submodule K V → Submodule K V :=
+fun {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A] {n : ℕ}
+    (ξ : V [⋀^Fin (n + 1)]→ₗ[K] A) (P : Submodule K V) =>
+  { carrier := {x : V | Exteriors.Minimal.Vanishes (ξ.curryLeft x) P}, add_mem' := ⋯, zero_mem' := ⋯, smul_mem' := ⋯ }
+def Exteriors.Minimal.expo : ℕ → ℕ → ℕ :=
+fun (d j : ℕ) => (d - 1) * j + j.choose 2
+@[reducible] def Exteriors.Minimal.Family : {K V A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup V] →
+      [inst_2 : Module K V] →
+        [inst_3 : AddCommGroup A] → [inst_4 : Module K A] → {d : ℕ} → V [⋀^Fin d]→ₗ[K] A → Submodule K V → ℕ → Type :=
+fun {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A] {d : ℕ}
+    (ξ : V [⋀^Fin d]→ₗ[K] A) (P : Submodule K V) (j : ℕ) =>
+  { U : Submodule K V // Exteriors.Minimal.MaxZero ξ P U ∧ Module.finrank K ↥P = Module.finrank K ↥U + j }
+@[reducible] def Exteriors.Minimal.Good : {K V A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup V] →
+      [inst_2 : Module K V] →
+        [inst_3 : AddCommGroup A] →
+          [inst_4 : Module K A] → {n : ℕ} → V [⋀^Fin (n + 1)]→ₗ[K] A → Submodule K V → Submodule K V → Type :=
+fun {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A] {n : ℕ}
+    (ξ : V [⋀^Fin (n + 1)]→ₗ[K] A) (P U : Submodule K V) =>
+  { x : ↥U // ↑x ∉ Exteriors.Minimal.radical ξ P }
+@[reducible] def Exteriors.Minimal.Pairs : {K V A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup V] →
+      [inst_2 : Module K V] →
+        [inst_3 : AddCommGroup A] →
+          [inst_4 : Module K A] → {n : ℕ} → V [⋀^Fin (n + 1)]→ₗ[K] A → Submodule K V → ℕ → Type :=
+fun {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A] {n : ℕ}
+    (ξ : V [⋀^Fin (n + 1)]→ₗ[K] A) (P : Submodule K V) (j : ℕ) =>
+  (U : Exteriors.Minimal.Family ξ P j) × Exteriors.Minimal.Good ξ P ↑U
+@[reducible] def Exteriors.Minimal.Cover : {K V A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup V] →
+      [inst_2 : Module K V] →
+        [inst_3 : AddCommGroup A] →
+          [inst_4 : Module K A] → {n : ℕ} → V [⋀^Fin (n + 1)]→ₗ[K] A → Submodule K V → ℕ → Type :=
+fun {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A] {n : ℕ}
+    (ξ : V [⋀^Fin (n + 1)]→ₗ[K] A) (P : Submodule K V) (j : ℕ) =>
+  (φ : ↥P) ×
+    (l : Fin j) ×
+      (M : Exteriors.Minimal.Family (ξ.curryLeft ↑φ) P (↑l + 1)) × Exteriors.Minimal.Family ξ (↑M) (j - (↑l + 1))
+def Exteriors.Minimal.UniformBound : ℕ → ℕ → ℕ → Prop :=
+fun (d j C : ℕ) =>
+  ∀ (K V A : Type) [inst : Field K] [inst_1 : Fintype K] [inst_2 : AddCommGroup V] [inst_3 : Module K V]
+    [FiniteDimensional K V] [inst_5 : AddCommGroup A] [inst_6 : Module K A] (ξ : V [⋀^Fin d]→ₗ[K] A)
+    (P : Submodule K V), Nat.card (Exteriors.Minimal.Family ξ P j) ≤ C * Fintype.card K ^ Exteriors.Minimal.expo d j
+def Exteriors.symmetrize : {K E : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        {d D : ℕ} →
+          (Exteriors.Rows K E d D →ₗ[K] Exteriors.Rows K E d D →ₗ[K] Module.Dual K E) →
+            Exteriors.Rows K E d (D + D) →ₗ[K] Exteriors.Rows K E d (D + D) →ₗ[K] Module.Dual K E :=
+fun {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+    (C : Exteriors.Rows K E d D →ₗ[K] Exteriors.Rows K E d D →ₗ[K] Module.Dual K E) =>
+  have A := C.compl₂ Exteriors.rightRows✝ ∘ₗ Exteriors.leftRows✝;
+  A + A.flip
+def Shadows.mean : {α : Type} → [Fintype α] → (α → ℝ) → ℝ :=
+fun {α : Type} [Fintype α] (f : α → ℝ) => (∑ x : α, f x) / ↑(Fintype.card α)
+def Shadows.oneOn : {α : Type} → Finset α → α → ℝ :=
+fun {α : Type} (F : Finset α) (x : α) => if x ∈ F then 1 else 0
+def Shadows.uniformMeasure : {α : Type} → [Fintype α] → Finset α → ℝ :=
+fun {α : Type} [Fintype α] (F : Finset α) => ↑F.card / ↑(Fintype.card α)
+def Shadows.evalAnn : {K X : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup X] → [inst_2 : Module K X] → (W : Submodule K X) → X → Module.Dual K ↥W.dualAnnihilator :=
+fun {K X : Type} [Field K] [AddCommGroup X] [Module K X] (W : Submodule K X) (v : X) =>
+  { toFun := fun (η : ↥W.dualAnnihilator) => ↑η v, map_add' := ⋯, map_smul' := ⋯ }
+def Shadows.annSet : {K X : Type} →
+  [inst : Field K] →
+    [Fintype K] →
+      [inst_2 : AddCommGroup X] → [inst_3 : Module K X] → [Fintype X] → Submodule K X → Finset (Module.Dual K X) :=
+fun {K X : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X] (W : Submodule K X) =>
+  {η : Module.Dual K X | W ≤ LinearMap.ker η}
+def Shadows.fiberSum : {α β : Type} → [Fintype α] → (α → β) → (α → ℝ) → β → ℝ :=
+fun {α β : Type} [Fintype α] (π : α → β) (f : α → ℝ) (b : β) => ∑ x : α, if π x = b then f x else 0
+def Shadows.blockCov : {α β : Type} → [Fintype α] → [Fintype β] → (α → β) → (α → ℝ) → (α → ℝ) → ℝ :=
+fun {α β : Type} [Fintype α] [Fintype β] (π : α → β) (f g : α → ℝ) =>
+  (↑(Fintype.card β) * ∑ b : β, Shadows.fiberSum π f b * Shadows.fiberSum π g b) / ↑(Fintype.card α) ^ 2 -
+    Shadows.mean f * Shadows.mean g
+def Shadows.subspaceBilinear : {K X : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup X] → [inst_2 : Module K X] → [Fintype X] → Submodule K X → (X → ℝ) → (X → ℝ) → ℝ :=
+fun {K X : Type} [Field K] [AddCommGroup X] [Module K X] [Fintype X] (W : Submodule K X) (f g : X → ℝ) =>
+  ↑(Fintype.card X) / ↑(Nat.card ↥W) *
+    Shadows.mean fun (x : X) => Shadows.mean fun (y : X) => if y - x ∈ W then f x * g y else 0
+def Shadows.nonzeroDual : {K X : Type} →
+  [inst : Field K] →
+    [Fintype K] → [inst_2 : AddCommGroup X] → [inst_3 : Module K X] → [Fintype X] → Finset (Module.Dual K X) :=
+fun {K X : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X] => Finset.univ.erase 0
+def Shadows.weightSpectrum : {K X I : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup X] →
+      [inst_2 : Module K X] → [Fintype I] → (I → Submodule K X) → (I → ℝ) → Module.Dual K X → ℝ :=
+fun {K X I : Type} [Field K] [AddCommGroup X] [Module K X] [Fintype I] (W : I → Submodule K X) (w : I → ℝ)
+    (η : Module.Dual K X) =>
+  ∑ i : I with W i ≤ LinearMap.ker η, w i
+def Shadows.cosetEquiv : {K X : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup X] → [inst_2 : Module K X] → (W : Submodule K X) → (x : X) → ↥W ≃ { y : X // y - x ∈ W } :=
+fun {K X : Type} [Field K] [AddCommGroup X] [Module K X] (W : Submodule K X) (x : X) =>
+  { toFun := fun (z : ↥W) => ⟨x + ↑z, ⋯⟩, invFun := fun (y : { y : X // y - x ∈ W }) => ⟨↑y - x, ⋯⟩, left_inv := ⋯,
+    right_inv := ⋯ }
+def Shadows.subspaceProbability : {K X : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup X] → [inst_2 : Module K X] → [Fintype X] → Submodule K X → Finset X → Finset X → ℝ :=
+fun {K X : Type} [Field K] [AddCommGroup X] [Module K X] [Fintype X] (W : Submodule K X) (F G : Finset X) =>
+  Shadows.subspaceBilinear W (Shadows.oneOn F) (Shadows.oneOn G)
+def Shadows.below : {P : Type} → [PartialOrder P] → [Fintype P] → P → Finset P :=
+fun {P : Type} [PartialOrder P] [Fintype P] (x : P) => {y : P | y < x}
+def Shadows.upto : {P : Type} → [PartialOrder P] → [Fintype P] → P → Finset P :=
+fun {P : Type} [PartialOrder P] [Fintype P] (x : P) => {y : P | y ≤ x}
+@[irreducible] def Shadows.invert : {P : Type} → [PartialOrder P] → [Fintype P] → (P → ℝ) → P → ℝ :=
+fun {P : Type} [PartialOrder P] [Fintype P] (f : P → ℝ) =>
+  WellFounded.Nat.fix (fun (x : P) => (Shadows.below x).card)
+    fun (x : P) (a : (y : P) → InvImage (fun (x1 x2 : ℕ) => x1 < x2) (fun (x : P) => (Shadows.below x).card) y x → ℝ) =>
+    f x - ∑ y ∈ (Shadows.below x).attach, a ↑y ⋯
+def Shadows.indKill : {K E A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        [inst_3 : AddCommGroup A] →
+          [inst_4 : Module K A] → {d : ℕ} → Module.Dual K E [⋀^Fin d]→ₗ[K] A → Submodule K E → ℝ :=
+fun {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+    (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) (J : Submodule K E) =>
+  if Exteriors.Kills ξ J then 1 else 0
+def Shadows.Spanned : {K E A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        [inst_3 : AddCommGroup A] →
+          [inst_4 : Module K A] → {d : ℕ} → Module.Dual K E [⋀^Fin d]→ₗ[K] A → Submodule K E → Prop :=
+fun {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+    (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) (J : Submodule K E) =>
+  ∀ S < J, ∃ M ≤ J, Exteriors.FirstKill ξ ⊥ M ∧ ¬M ≤ S
+def Shadows.coeff : {K E A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        [inst_3 : AddCommGroup A] →
+          [inst_4 : Module K A] → {d : ℕ} → Module.Dual K E [⋀^Fin d]→ₗ[K] A → [Fintype E] → Submodule K E → ℝ :=
+fun {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+    (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) [Fintype E] (J : Submodule K E) =>
+  Shadows.invert (Shadows.indKill ξ) J
+def Shadows.Certified : (K E : Type) →
+  [inst : Field K] → [inst_1 : AddCommGroup E] → [Module K E] → [Fintype E] → ℕ → ℕ → ℕ → Prop :=
+fun (K E : Type) [Field K] [AddCommGroup E] [Module K E] [Fintype E] (d u κ : ℕ) =>
+  ∃ (w : Submodule K E → ℝ),
+    ∑ U : Submodule K E, w U = 1 ∧
+      (∀ (H : Submodule K E),
+          u ≤ Module.finrank K E - Module.finrank K ↥H →
+            ∑ U : Submodule K E with U ≤ H, |w U| ≤ (1 / ↑(Nat.card E)) ^ (κ + 2)) ∧
+        ∀ (D : ℕ) (η : Module.Dual K (Exteriors.Rows K E d D)),
+          η ≠ 0 →
+            |∑ U : Submodule K E with Exteriors.fibre d D U ≤ LinearMap.ker η, w U| ≤ (1 / ↑(Nat.card E)) ^ (κ + 2)
+def Shadows.normCost : ℕ → ℕ → ℕ :=
+fun (t l : ℕ) => l * 2 ^ l * 2 ^ (t + l)
+def Shadows.rankCost : ℕ → ℕ → ℕ → ℕ :=
+fun (t l C : ℕ) => (t + l + 1) * ((t + l + 1) * C) ^ (t + l) * Shadows.normCost t l
+def Shadows.MinimalCounts : Prop :=
+∀ (d j : ℕ),
+  ∃ (C : ℕ),
+    0 < C ∧
+      ∀ (K E A : Type) [inst : Field K] [inst_1 : Fintype K] [inst_2 : AddCommGroup E] [inst_3 : Module K E]
+        [FiniteDimensional K E] [inst_5 : AddCommGroup A] [inst_6 : Module K A] (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A)
+        (H : Submodule K E),
+        Nat.card { J : Submodule K E // Exteriors.FirstKill ξ H J ∧ Module.finrank K ↥J = Module.finrank K ↥H + j } ≤
+          C * Fintype.card K ^ (d * j + j ^ 2)
+def Shadows.level : (K E : Type) →
+  [inst : Field K] →
+    [Fintype K] →
+      [inst_2 : AddCommGroup E] → [inst_3 : Module K E] → [FiniteDimensional K E] → ℕ → Finset (Submodule K E) :=
+fun (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [FiniteDimensional K E] (k : ℕ) =>
+  {U : Submodule K E | Module.finrank K ↥U = k}
+@[reducible] def Shadows.Frame : (K E : Type) →
+  [inst : Field K] → [inst_1 : AddCommGroup E] → [Module K E] → ℕ → Type :=
+fun (K E : Type) [Field K] [AddCommGroup E] [Module K E] (j : ℕ) => { v : Fin j → E // LinearIndependent K v }
+@[reducible] def Shadows.frameSpan : (K E : Type) →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] → [inst_2 : Module K E] → {j : ℕ} → Shadows.Frame K E j → Submodule K E :=
+fun (K E : Type) [Field K] [AddCommGroup E] [Module K E] {j : ℕ} (v : Shadows.Frame K E j) =>
+  Submodule.span K (Set.range ↑v)
+@[reducible] def Shadows.Level : (K E : Type) →
+  [inst : Field K] →
+    [Fintype K] → [inst_2 : AddCommGroup E] → [inst_3 : Module K E] → [FiniteDimensional K E] → ℕ → Type :=
+fun (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [FiniteDimensional K E] (k : ℕ) =>
+  ↥(Shadows.level K E k)
+@[reducible] def Shadows.Containing : (K E : Type) →
+  [inst : Field K] →
+    [Fintype K] →
+      [inst_2 : AddCommGroup E] → [inst_3 : Module K E] → [FiniteDimensional K E] → ℕ → Submodule K E → Type :=
+fun (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [FiniteDimensional K E] (k : ℕ)
+    (J : Submodule K E) =>
+  { U : Shadows.Level K E k // J ≤ ↑U }
+def Shadows.weight : ℕ → ℕ → ℕ → ℕ → ℝ :=
+fun (q t l k : ℕ) => Polynomial.eval 1 (Lagrange.basis (Finset.range l) (fun (i : ℕ) => ↑q ^ (t + i)) k)
+def Shadows.translateProb : {K X : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup X] → [inst_2 : Module K X] → [Fintype X] → Submodule K X → Finset X → X → ℝ :=
+fun {K X : Type} [Field K] [AddCommGroup X] [Module K X] [Fintype X] (U : Submodule K X) (F : Finset X) (y : X) =>
+  (∑ z : ↥U, Shadows.oneOn F (y + ↑z)) / ↑(Nat.card ↥U)
+def Shadows.colourFibre : {K E : Type} →
+  [inst : Field K] →
+    [Fintype K] →
+      [inst_2 : AddCommGroup E] →
+        [inst_3 : Module K E] →
+          [Fintype E] → {X : Type} → Finset (X × Module.Dual K E) → X → Finset (Module.Dual K E) :=
+fun {K E : Type} [Field K] [Fintype K] [AddCommGroup E] [Module K E] [Fintype E] {X : Type}
+    (A : Finset (X × Module.Dual K E)) (x : X) =>
+  {a : Module.Dual K E | (x, a) ∈ A}
+def Shadows.hitSpan : {K E X : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        [inst_3 : AddCommGroup X] →
+          [inst_4 : Module K X] → (Submodule K E → Submodule K X) → Finset X → X → Submodule K E :=
+fun {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X]
+    (W : Submodule K E → Submodule K X) (F : Finset X) (y : X) =>
+  Submodule.span K {e : E | ∃ (U : Submodule K E), ∃ z ∈ W U, y + z ∈ F ∧ e ∈ U}
+def Shadows.commonCompatible : {K E X : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        [inst_3 : AddCommGroup X] →
+          [inst_4 : Module K X] →
+            (X →ₗ[K] X →ₗ[K] Module.Dual K E) → Incidence.Alphabet K E X → Incidence.Alphabet K E X → Prop :=
+fun {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X]
+    (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) (a b : Incidence.Alphabet K E X) =>
+  ∃ (v : Incidence.Alphabet K E X), Incidence.Rel K E X C a v ∧ Incidence.Rel K E X C b v
+def Shadows.allCompatible : {K E X : Type} →
+  [inst : Field K] →
+    [Fintype K] →
+      [inst_2 : AddCommGroup E] →
+        [inst_3 : Module K E] →
+          [Fintype E] →
+            [inst_5 : AddCommGroup X] →
+              [inst_6 : Module K X] →
+                [Fintype X] →
+                  (X →ₗ[K] X →ₗ[K] Module.Dual K E) →
+                    Finset (Incidence.Alphabet K E X) → Finset (Incidence.Alphabet K E X) :=
+fun {K E X : Type} [Field K] [Fintype K] [AddCommGroup E] [Module K E] [Fintype E] [AddCommGroup X] [Module K X]
+    [Fintype X] (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) (B : Finset (Incidence.Alphabet K E X)) =>
+  {b : Incidence.Alphabet K E X | ∀ a ∈ B, Shadows.commonCompatible C a b}
+def Shadows.summands : {K E A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        [inst_3 : AddCommGroup A] →
+          [inst_4 : Module K A] →
+            {d : ℕ} →
+              Module.Dual K E [⋀^Fin d]→ₗ[K] A →
+                [Fintype E] → Submodule K E → Submodule K E → ℕ → Finset (Submodule K E) :=
+fun {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+    (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) [Fintype E] (S D : Submodule K E) (l : ℕ) =>
+  {M : Submodule K E |
+    (Exteriors.FirstKill ξ D M ∧ Module.finrank K ↥M = Module.finrank K ↥D + l) ∧
+      Module.finrank K ↥(S ⊔ M) = Module.finrank K ↥S + l}
+def Shadows.spans : {K E A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        [inst_3 : AddCommGroup A] →
+          [inst_4 : Module K A] →
+            {d : ℕ} → Module.Dual K E [⋀^Fin d]→ₗ[K] A → [Fintype E] → Submodule K E → ℕ → Finset (Submodule K E) :=
+fun {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+    (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) [Fintype E] (S : Submodule K E) (t : ℕ) =>
+  {J : Submodule K E | S ≤ J ∧ Module.finrank K ↥J = Module.finrank K ↥S + t ∧ Shadows.Spanned ξ J}
+def Shadows.MinBudget : {K E A : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        [inst_3 : AddCommGroup A] →
+          [inst_4 : Module K A] → {d : ℕ} → Module.Dual K E [⋀^Fin d]→ₗ[K] A → [Fintype K] → ℕ → ℕ → Prop :=
+fun {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+    (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) [Fintype K] (L C : ℕ) =>
+  ∀ l ≤ L,
+    ∀ (D : Submodule K E),
+      Nat.card { M : Submodule K E // Exteriors.FirstKill ξ D M ∧ Module.finrank K ↥M = Module.finrank K ↥D + l } ≤
+        C * Fintype.card K ^ (d * l + l ^ 2)
+def Shadows.above : {K E : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] → [inst_2 : Module K E] → [Fintype E] → (Submodule K E → ℝ) → Submodule K E → ℝ :=
+fun {K E : Type} [Field K] [AddCommGroup E] [Module K E] [Fintype E] (w : Submodule K E → ℝ) (J : Submodule K E) =>
+  ∑ U : Submodule K E with J ≤ U, w U
+def Shadows.mass : (K E : Type) →
+  [inst : Field K] →
+    [Fintype K] →
+      [inst_2 : AddCommGroup E] → [inst_3 : Module K E] → [FiniteDimensional K E] → ℕ → ℕ → Submodule K E → ℝ :=
+fun (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [FiniteDimensional K E] (t l : ℕ)
+    (U : Submodule K E) =>
+  ∑ i ∈ Finset.range l,
+    if U ∈ Shadows.level K E (t + i) then Shadows.weight (Fintype.card K) t l i / ↑(Shadows.level K E (t + i)).card
+    else 0
+def Incidence.placements : {Ω V : Type} → (Ω → Ω → Prop) → (V → Finset Ω) → Finset (V × V) → (V → Ω) → Prop :=
+fun {Ω V : Type} (R : Ω → Ω → Prop) (S : V → Finset Ω) (e : Finset (V × V)) (z : V → Ω) =>
+  (∀ (i : V), z i ∈ S i) ∧ ∀ ab ∈ e, R (z ab.1) (z ab.2)
+def Incidence.uniformProb : {α : Type} → [Fintype α] → (α → Prop) → ℝ :=
+fun {α : Type} [Fintype α] (P : α → Prop) => ↑(Finset.filter P Finset.univ).card / ↑(Fintype.card α)
+def Incidence.average : {α : Type} → [Fintype α] → (α → ℝ) → ℝ :=
+fun {α : Type} [Fintype α] (f : α → ℝ) => (∑ x : α, f x) / ↑(Fintype.card α)
+@[reducible] def Incidence.Alphabet : (K E : Type) →
+  Type → [inst : Field K] → [inst_1 : AddCommGroup E] → [Module K E] → Type :=
+fun (K E X : Type) [Field K] [AddCommGroup E] [Module K E] => X × Module.Dual K E
+def Incidence.Rel : (K E X : Type) →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        [inst_3 : AddCommGroup X] →
+          [inst_4 : Module K X] →
+            (X →ₗ[K] X →ₗ[K] Module.Dual K E) → Incidence.Alphabet K E X → Incidence.Alphabet K E X → Prop :=
+fun (K E X : Type) [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X]
+    (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) (u v : Incidence.Alphabet K E X) =>
+  u.2 + v.2 = (C u.1) v.1
+def Incidence.commonDensity : (K E X : Type) →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        [inst_3 : AddCommGroup X] →
+          [inst_4 : Module K X] →
+            [Fintype X] →
+              [Fintype (Module.Dual K E)] →
+                {h : ℕ} → (X →ₗ[K] X →ₗ[K] Module.Dual K E) → (Fin h → Incidence.Alphabet K E X) → ℝ :=
+fun (K E X : Type) [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X] [Fintype X]
+    [Fintype (Module.Dual K E)] {h : ℕ} (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) (w : Fin h → Incidence.Alphabet K E X) =>
+  Incidence.uniformProb fun (v : Incidence.Alphabet K E X) => ∀ (i : Fin h), Incidence.Rel K E X C (w i) v
+def Incidence.density : (E : Type) → [Fintype E] → ℝ :=
+fun (E : Type) [Fintype E] => 1 / ↑(Nat.card E)
+def Incidence.pairDensity : {α β : Type} → [Fintype β] → (α → β → Prop) → α → α → ℝ :=
+fun {α β : Type} [Fintype β] (R : α → β → Prop) (x z : α) => Incidence.uniformProb fun (y : β) => R x y ∧ R z y
+def Incidence.rootLinear : {K E X : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        [inst_3 : AddCommGroup X] →
+          [inst_4 : Module K X] →
+            {h : ℕ} →
+              (X →ₗ[K] X →ₗ[K] Module.Dual K E) →
+                (Fin h → Incidence.Alphabet K E X) → Incidence.Alphabet K E X →ₗ[K] Fin h → Module.Dual K E :=
+fun {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X] {h : ℕ}
+    (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) (w : Fin h → Incidence.Alphabet K E X) =>
+  LinearMap.pi fun (i : Fin h) => LinearMap.snd K X (Module.Dual K E) - C (w i).1 ∘ₗ LinearMap.fst K X (Module.Dual K E)
+def Incidence.rootWitness : {K E X : Type} →
+  [inst : Field K] →
+    [inst_1 : AddCommGroup E] →
+      [inst_2 : Module K E] →
+        [inst_3 : AddCommGroup X] →
+          [inst_4 : Module K X] →
+            {h : ℕ} →
+              (X →ₗ[K] X →ₗ[K] Module.Dual K E) →
+                Module.Dual K (Fin h → Module.Dual K E) → (Fin h → Incidence.Alphabet K E X) →ₗ[K] Module.Dual K X :=
+fun {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X] {h : ℕ}
+    (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) (η : Module.Dual K (Fin h → Module.Dual K E)) =>
+  LinearMap.mk₂ K (fun (w : Fin h → Incidence.Alphabet K E X) (x : X) => η fun (i : Fin h) => (C (w i).1) x) ⋯ ⋯ ⋯ ⋯
+structure Caterpillar.Body (ρ : ℝ) : Type 1
+number of parameters: 1
+fields:
+  Caterpillar.Body.V : Type
+  Caterpillar.Body.finite : Fintype self.V
+  Caterpillar.Body.eqd : DecidableEq self.V
+  Caterpillar.Body.sc : Density.Scaffold self.V
+  Caterpillar.Body.pay : ∀ (b : self.V),
+      (↑(self.sc.roots b) + (1 - self.sc.load b) +
+          ∑ j : self.V, if j ≠ self.sc.top ∧ self.sc.parent j = b then self.sc.load j else 0) =
+        ρ
+constructor:
+  Caterpillar.Body.mk {ρ : ℝ} (V : Type) [finite : Fintype V] [eqd : DecidableEq V] (sc : Density.Scaffold V)
+    (pay :
+      ∀ (b : V),
+        (↑(sc.roots b) + (1 - sc.load b) + ∑ j : V, if j ≠ sc.top ∧ sc.parent j = b then sc.load j else 0) = ρ) :
+    Caterpillar.Body ρ
+@[reducible] def Caterpillar.Body.size : {ρ : ℝ} → Caterpillar.Body ρ → ℕ :=
+fun {ρ : ℝ} (B : Caterpillar.Body ρ) => Fintype.card B.V
+@[reducible] def Caterpillar.Body.bare : {ρ : ℝ} → Caterpillar.Body ρ → ℕ :=
+fun {ρ : ℝ} (B : Caterpillar.Body ρ) => {b : B.V | B.sc.roots b = 0}.card
+@[reducible] def Caterpillar.Body.weight : {ρ : ℝ} → Caterpillar.Body ρ → ℝ :=
+fun {ρ : ℝ} (B : Caterpillar.Body ρ) => B.sc.load B.sc.top
+def Caterpillar.stageSize : ℝ → ℕ → ℕ → ℕ :=
+fun (h : ℝ) (r i : ℕ) => ⌈↑r * ↑i / h⌉₊
+def Caterpillar.stageLoad : ℝ → ℕ → ℕ → ℝ :=
+fun (h : ℝ) (r i : ℕ) => h * ↑(Caterpillar.stageSize h r i) - ↑r * ↑i
+def Caterpillar.raiseZero : {ρ : ℝ} → Density.Chain ρ 0 0 → Density.Chain ρ 0 1 :=
+fun {ρ : ℝ} (P : Density.Chain ρ 0 0) =>
+  { len := P.len, pos := ⋯, roots := fun (j : Fin P.len) => P.roots j + if ↑j + 1 = P.len then 1 else 0,
+    load := fun (j : ℕ) => if j = P.len then 1 else P.load j, start := ⋯, finish := ⋯, range := ⋯, step := ⋯ }
+@[reducible] def Caterpillar.Body.Completion.FullSite : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → B.Completion c n → Type :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) => Density.Scaffold.Graft P.finish P.chain
+@[reducible] def Caterpillar.Body.Completion.Vertex : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → B.Completion c n → Type :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) => P.skeleton.Vertex
+def Caterpillar.Body.Completion.coreSite : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → (P : B.Completion c n) → B.V → P.FullSite :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (i : B.V) => Sum.inl (Sum.inl i)
+def Caterpillar.Body.Completion.coreVertex : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → (P : B.Completion c n) → B.V → P.Vertex :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (i : B.V) => Sum.inl (P.coreSite i)
+def Caterpillar.Body.Completion.zeroArm : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → (P : B.Completion c n) → Caterpillar.Body.Completion.OldBare → Fin c → P.Arm :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (v : Caterpillar.Body.Completion.OldBare)
+    (l : Fin c) =>
+  Sum.inr (Sum.inl (v, l))
+def Caterpillar.Body.Completion.armLast : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} →
+    {c n : ℕ} → (P : B.Completion c n) → Caterpillar.Body.Completion.OldBare → Fin c → P.FullSite :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (v : Caterpillar.Body.Completion.OldBare)
+    (l : Fin c) =>
+  Sum.inr ⟨P.zeroArm v l, P.zero.last⟩
+def Caterpillar.Body.Completion.rootVertex : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → (P : B.Completion c n) → B.pattern.Root c → P.Vertex :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (x : B.pattern.Root c) =>
+  match x with
+  | ⟨i, l⟩ =>
+    if h : B.sc.roots i = 0 then Sum.inr ⟨P.armLast ⟨i, h⟩ ⟨↑l, ⋯⟩, ⟨0, ⋯⟩⟩ else Sum.inr ⟨P.coreSite i, ⟨↑l, ⋯⟩⟩
+def Caterpillar.Body.Completion.decode : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → (P : B.Completion c n) → P.Vertex → Option (B.V × ℕ) :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (x : P.Vertex) =>
+  match x with
+  | Sum.inr ⟨Sum.inl (Sum.inl i), l⟩ => some (i, ↑l)
+  | Sum.inr ⟨Sum.inr ⟨Sum.inr (Sum.inl (v, l)), snd⟩, snd_1⟩ => some (↑v, ↑l)
+  | x => none
+def Caterpillar.Body.Completion.fragment : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → (P : B.Completion c n) → B.pattern.Fragment P.skeleton.tree c :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) =>
+  { base := P.coreVertex, root := P.rootVertex, base_inj := ⋯, root_inj := ⋯, interior := ⋯, rooted := ⋯, edge := ⋯,
+    near := ⋯, far := ⋯ }
+def Caterpillar.Body.pattern : {ρ : ℝ} → Caterpillar.Body ρ → Filters.Pattern :=
+fun {ρ : ℝ} (B : Caterpillar.Body ρ) =>
+  { V := B.V, finite := B.finite, eqd := B.eqd, ne := ⋯,
+    edges := Finset.image (fun (v : B.V) => (v, B.sc.parent v)) {x : B.V | x ≠ B.sc.top}, loopless := ⋯, directed := ⋯,
+    roots := B.sc.roots }
+structure Caterpillar.Body.Completion {ρ : ℝ} (B : Caterpillar.Body ρ) (c n : ℕ) : Type
+number of parameters: 4
+fields:
+  Caterpillar.Body.Completion.r : ℕ
+  Caterpillar.Body.Completion.r_pos : 1 ≤ self.r
+  Caterpillar.Body.Completion.closing : Density.Chain ρ 0 (1 - B.weight)
+  Caterpillar.Body.Completion.closing_mark : self.closing.marked
+  Caterpillar.Body.Completion.zero : Density.Chain ρ 0 0
+  Caterpillar.Body.Completion.zero_mark : self.zero.marked
+  Caterpillar.Body.Completion.one : Density.Chain ρ 0 1
+  Caterpillar.Body.Completion.one_mark : self.one.marked
+  Caterpillar.Body.Completion.fraction : Density.Chain ρ 0 (ρ - ↑self.r)
+  Caterpillar.Body.Completion.fraction_mark : self.fraction.marked
+constructor:
+  Caterpillar.Body.Completion.mk {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (r : ℕ) (r_pos : 1 ≤ r)
+    (closing : Density.Chain ρ 0 (1 - B.weight)) (closing_mark : closing.marked) (zero : Density.Chain ρ 0 0)
+    (zero_mark : zero.marked) (one : Density.Chain ρ 0 1) (one_mark : one.marked)
+    (fraction : Density.Chain ρ 0 (ρ - ↑r)) (fraction_mark : fraction.marked) : B.Completion c n
+@[reducible] def Caterpillar.Body.Completion.Site : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → B.Completion c n → Type :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (_P : B.Completion c n) => B.V ⊕ Fin n
+@[reducible] def Caterpillar.Body.Completion.OldBare : {ρ : ℝ} → {B : Caterpillar.Body ρ} → Type :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} => { v : B.V // B.sc.roots v = 0 }
+@[reducible] def Caterpillar.Body.Completion.Arm : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → B.Completion c n → Type :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) =>
+  Unit ⊕ Caterpillar.Body.Completion.OldBare × Fin c ⊕ Fin n × (Fin (P.r - 1) ⊕ Unit)
+def Caterpillar.Body.Completion.scaffold : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → (P : B.Completion c n) → Density.Scaffold P.Site :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) =>
+  { top := Sum.inl B.sc.top,
+    parent := fun (v : P.Site) =>
+      match v with
+      | Sum.inl b => Sum.inl (B.sc.parent b)
+      | Sum.inr val => Sum.inl B.sc.top,
+    height := fun (v : P.Site) =>
+      match v with
+      | Sum.inl b => B.sc.height b
+      | Sum.inr val => 1,
+    top_height := ⋯, step := ⋯,
+    roots := fun (v : P.Site) =>
+      match v with
+      | Sum.inl b => B.sc.roots b
+      | Sum.inr val => 0,
+    roots_pos := ⋯,
+    load := fun (v : P.Site) =>
+      match v with
+      | Sum.inl b => B.sc.load b
+      | Sum.inr val => 0,
+    range := ⋯ }
+def Caterpillar.Body.Completion.finish : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → (P : B.Completion c n) → P.Arm → ℝ :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (x : P.Arm) =>
+  match x with
+  | Sum.inl val => 1 - B.weight
+  | Sum.inr (Sum.inl val) => 0
+  | Sum.inr (Sum.inr (fst, Sum.inl val)) => 1
+  | Sum.inr (Sum.inr (fst, Sum.inr val)) => ρ - ↑P.r
+def Caterpillar.Body.Completion.chain : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → (P : B.Completion c n) → (a : P.Arm) → Density.Chain ρ 0 (P.finish a) :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (x : P.Arm) =>
+  match x with
+  | Sum.inl val => P.closing
+  | Sum.inr (Sum.inl val) => P.zero
+  | Sum.inr (Sum.inr (fst, Sum.inl val)) => P.one
+  | Sum.inr (Sum.inr (fst, Sum.inr val)) => P.fraction
+def Caterpillar.Body.Completion.attach : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} → {c n : ℕ} → (P : B.Completion c n) → P.Arm → P.Site :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (x : P.Arm) =>
+  match x with
+  | Sum.inl val => Sum.inl B.sc.top
+  | Sum.inr (Sum.inl (v, snd)) => Sum.inl ↑v
+  | Sum.inr (Sum.inr (j, snd)) => Sum.inr j
+def Caterpillar.Body.Completion.skeleton : {ρ : ℝ} →
+  {B : Caterpillar.Body ρ} →
+    {c n : ℕ} → (P : B.Completion c n) → Density.Skeleton ρ (Density.Scaffold.Graft P.finish P.chain) :=
+fun {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) => P.scaffold.realize P.finish P.chain P.attach ⋯
+def FromLeft.lowerChain : {ρ t : ℝ} → (C : Density.Chain (ρ + 1) 0 t) → C.marked → Density.Chain ρ 0 t :=
+fun {ρ t : ℝ} (C : Density.Chain (ρ + 1) 0 t) (hm : C.marked) =>
+  { len := C.len, pos := ⋯, roots := fun (i : Fin C.len) => C.roots i - 1, load := C.load, start := ⋯, finish := ⋯,
+    range := ⋯, step := ⋯ }
+@[reducible] def FromLeft.Plan.Vertex : {ρ : ℝ} → {g r c : ℕ} → FromLeft.Plan ρ g r c → Type :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) => P.skeleton.Vertex
+def FromLeft.Plan.site : {ρ : ℝ} → {g r c : ℕ} → (P : FromLeft.Plan ρ g r c) → FromLeft.Position g c → P.FullSite :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (a : FromLeft.Position g c) => Sum.inl a
+def FromLeft.Plan.point : {ρ : ℝ} → {g r c : ℕ} → (P : FromLeft.Plan ρ g r c) → FromLeft.Position g c → P.Vertex :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (a : FromLeft.Position g c) => Sum.inl (P.site a)
+def FromLeft.Plan.root : {ρ : ℝ} →
+  {g r c : ℕ} → (P : FromLeft.Plan ρ g r c) → FromLeft.Position g c → Fin r → P.Vertex :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (a : FromLeft.Position g c) (j : Fin r) => Sum.inr ⟨P.site a, j⟩
+def FromLeft.Plan.vertex : {ρ : ℝ} → {g r c : ℕ} → (P : FromLeft.Plan ρ g r c) → Bool → Density.Core 1 g → P.Vertex :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (b : Bool) (x : Density.Core 1 g) =>
+  match x with
+  | Sum.inl val => P.point (FromLeft.Plan.hub b)
+  | Sum.inr a => P.point (b, Sum.inr (Sum.inr a))
+def FromLeft.Plan.leaf : {ρ : ℝ} →
+  {g r c : ℕ} → (P : FromLeft.Plan ρ g r c) → Bool → Density.Roots 1 g r c → P.Vertex :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (b : Bool) (x : Density.Roots 1 g r c) =>
+  match x with
+  | Sum.inl ij => P.root (b, Sum.inr (Sum.inl ij)) ⟨0, ⋯⟩
+  | Sum.inr (a, j) => P.root (b, Sum.inr (Sum.inr a)) j
+def FromLeft.Plan.decode : {ρ : ℝ} →
+  {g r c : ℕ} → (P : FromLeft.Plan ρ g r c) → P.Vertex → Option (Density.Roots 1 g r c) :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (x : P.Vertex) =>
+  match x with
+  | Sum.inr ⟨Sum.inl (fst, Sum.inr (Sum.inl ij)), snd⟩ => some (Sum.inl ij)
+  | Sum.inr ⟨Sum.inl (fst, Sum.inr (Sum.inr a)), j⟩ => some (Sum.inr (a, j))
+  | x => none
+def FromLeft.Plan.fragment : {ρ : ℝ} →
+  {g r c : ℕ} → (P : FromLeft.Plan ρ g r c) → Density.Fragment P.skeleton.tree 1 g r c :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) =>
+  { base := P.vertex, root := P.leaf, base_inj := ⋯, root_inj := ⋯, interior := ⋯, rooted := ⋯, central := ⋯,
+    outer := ⋯, leaf := ⋯, arm := ⋯, opposite := ⋯ }
+@[reducible] def FromLeft.Arms : ℕ → ℕ → Type :=
+fun (g c : ℕ) => Fin 1 × Fin c ⊕ Density.Hub 1 g
+@[reducible] def FromLeft.Position : ℕ → ℕ → Type :=
+fun (g c : ℕ) => Bool × (Unit ⊕ FromLeft.Arms g c)
+def FromLeft.massFactor : ℕ → ℕ → ℕ :=
+fun (g c : ℕ) => 1 + Fintype.card (FromLeft.Arms g c)
+structure FromLeft.Plan (ρ : ℝ) (g r c : ℕ) : Type
+number of parameters: 4
+fields:
+  FromLeft.Plan.hρ : 1 < ρ
+  FromLeft.Plan.hr : 0 < r
+  FromLeft.Plan.δ : ℝ
+  FromLeft.Plan.x : ℝ
+  FromLeft.Plan.hd : 0 < self.δ ∧ self.δ < 1
+  FromLeft.Plan.hx : 0 < self.x ∧ self.x < 1
+  FromLeft.Plan.outer : ↑r + (1 - self.δ) = ρ
+  FromLeft.Plan.center : ↑r + (1 - self.x) + ↑(Fintype.card (FromLeft.Arms g c)) * self.δ = ρ
+  FromLeft.Plan.tail : Density.Chain ρ 0 (1 - 2 * self.x)
+  FromLeft.Plan.proper : ∀ (j : Fin self.tail.len), 0 < self.tail.load (↑j + 1) ∧ self.tail.load (↑j + 1) < 1
+constructor:
+  FromLeft.Plan.mk {ρ : ℝ} {g r c : ℕ} (hρ : 1 < ρ) (hr : 0 < r) (δ x : ℝ) (hd : 0 < δ ∧ δ < 1) (hx : 0 < x ∧ x < 1)
+    (outer : ↑r + (1 - δ) = ρ) (center : ↑r + (1 - x) + ↑(Fintype.card (FromLeft.Arms g c)) * δ = ρ)
+    (tail : Density.Chain ρ 0 (1 - 2 * x))
+    (proper : ∀ (j : Fin tail.len), 0 < tail.load (↑j + 1) ∧ tail.load (↑j + 1) < 1) : FromLeft.Plan ρ g r c
+@[reducible] def FromLeft.Plan.hub : {g c : ℕ} → Bool → FromLeft.Position g c :=
+fun {g c : ℕ} (b : Bool) => (b, Sum.inl ())
+@[reducible] def FromLeft.Plan.top : {g c : ℕ} → FromLeft.Position g c :=
+fun {g c : ℕ} => FromLeft.Plan.hub false
+def FromLeft.Plan.parent : {g c : ℕ} → FromLeft.Position g c → FromLeft.Position g c :=
+fun {g c : ℕ} (x : FromLeft.Position g c) =>
+  match x with
+  | (fst, Sum.inl val) => FromLeft.Plan.top
+  | (b, Sum.inr val) => FromLeft.Plan.hub b
+def FromLeft.Plan.depth : {g c : ℕ} → FromLeft.Position g c → ℕ :=
+fun {g c : ℕ} (x : FromLeft.Position g c) =>
+  match x with
+  | (b, Sum.inl val) => if b = true then 1 else 0
+  | (b, Sum.inr val) => if b = true then 2 else 1
+def FromLeft.Plan.load : {ρ : ℝ} → {g r c : ℕ} → FromLeft.Plan ρ g r c → FromLeft.Position g c → ℝ :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (x : FromLeft.Position g c) =>
+  match x with
+  | (fst, Sum.inl val) => P.x
+  | (fst, Sum.inr val) => P.δ
+def FromLeft.Plan.base : {ρ : ℝ} → {g r c : ℕ} → FromLeft.Plan ρ g r c → Density.Scaffold (FromLeft.Position g c) :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) =>
+  { top := FromLeft.Plan.top, parent := FromLeft.Plan.parent, height := FromLeft.Plan.depth, top_height := ⋯, step := ⋯,
+    roots := fun (x : FromLeft.Position g c) => r, roots_pos := ⋯, load := P.load, range := ⋯ }
+def FromLeft.Plan.attach : {g c : ℕ} → Unit → FromLeft.Position g c :=
+fun {g c : ℕ} (x : Unit) => FromLeft.Plan.top
+def FromLeft.Plan.finish : {ρ : ℝ} → {g r c : ℕ} → FromLeft.Plan ρ g r c → Unit → ℝ :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (x : Unit) => 1 - 2 * P.x
+def FromLeft.Plan.chain : {ρ : ℝ} →
+  {g r c : ℕ} → (P : FromLeft.Plan ρ g r c) → (a : Unit) → Density.Chain ρ 0 (P.finish a) :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (a : Unit) => P.tail
+@[reducible] def FromLeft.Plan.FullSite : {ρ : ℝ} → {g r c : ℕ} → FromLeft.Plan ρ g r c → Type :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) => Density.Scaffold.Graft P.finish P.chain
+def FromLeft.Plan.skeleton : {ρ : ℝ} →
+  {g r c : ℕ} → (P : FromLeft.Plan ρ g r c) → Density.Skeleton ρ (Density.Scaffold.Graft P.finish P.chain) :=
+fun {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) => P.base.realize P.finish P.chain FromLeft.Plan.attach ⋯
+Envelope.full {ρ : ℝ} {r : ℕ} (hq : Density.RationalDensity ρ) (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1)
+  (leaves : Bool) : IsLUB (Density.spectrum ρ leaves) (2 - 1 / Density.ceiling ρ r)
+Envelope.nonattainment {ρ : ℝ} {r : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (leaves : Bool) :
+  2 - 1 / Density.ceiling ρ r ∉ Density.spectrum ρ leaves
+Envelope.profile_window {ρ : ℝ} {r : ℕ} (hq : Density.RationalDensity ρ) (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1)
+  (b : ℕ) (leaves exact : Bool) : IsLUB (Envelope.spectrum ρ leaves b exact) (2 - 1 / Envelope.Window ρ r b)
+Envelope.window_bounds {ρ : ℝ} {r b : ℕ} (hq : Density.RationalDensity ρ) (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1)
+  (hb : 0 < b) :
+  ρ < Envelope.Window ρ r b ∧
+    Density.ceiling ρ r - (↑r + 1 - ρ) / (↑r * ↑b) ≤ Envelope.Window ρ r b ∧
+      Envelope.Window ρ r b ≤ Density.ceiling ρ r - (↑r + 1 - ρ) / (↑r * (↑r * ↑b + 1))
+Envelope.one_bare_failure {ρ : ℝ} (hq : Density.RationalDensity ρ) (hρ : 2 ≤ ρ) :
+  ∃ (V : Type) (x : Fintype V) (x_1 : DecidableEq V) (T : BalancedTreePowers.RootedTree V),
+    T.IsBalanced ∧
+      T.density = ρ ∧
+        Density.LeafRooted T ∧
+          Envelope.bareCount T = 1 ∧
+            ∃ (k₀ : ℕ) (γ : ℝ), 0 < k₀ ∧ 2 - 1 / ρ < γ ∧ ∀ k ≥ k₀, Density.LowerAt (T.treePowerGraph k) γ
+Envelope.C_eq_window {ρ : ℝ} {r A B b : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) : Envelope.C ρ r A B b = Envelope.Window ρ r b
+Envelope.profile {ρ : ℝ} {r A B : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (b : ℕ) (leaves exact : Bool) :
+  IsLUB (Envelope.spectrum ρ leaves b exact) (2 - 1 / Envelope.C ρ r A B b)
+Envelope.integer_profile {r : ℕ} (hr : 2 ≤ r) (b : ℕ) (leaves exact : Bool) :
+  IsLUB (Envelope.spectrum (↑r) leaves b exact) (2 - 1 / (↑r + ↑b / (↑r * ↑b + 1)))
+Envelope.one_exception_two (leaves exact : Bool) : IsLUB (Envelope.spectrum 2 leaves 1 exact) (11 / 7)
+Envelope.two (leaves : Bool) : IsLUB (Density.spectrum 2 leaves) (8 / 5)
+Envelope.common_limit {x δ : ℝ} {r : ℕ} (hr : 2 ≤ r) (hl : ↑r < x) (hu : x < ↑r + 1) (leaves : Bool) (hδ : 0 < δ) :
+  ∃ (ε : ℝ),
+    0 < ε ∧
+      ∀ (σ : ℝ),
+        Density.RationalDensity σ →
+          σ ≠ x →
+            |σ - x| < ε →
+              (Endpoint.strictSpectrum σ leaves).Nonempty ∧
+                |sSup (Endpoint.strictSpectrum σ leaves) - (2 - 1 / Density.ceiling x r)| < δ ∧
+                  |sSup (Density.spectrum σ leaves) - (2 - 1 / Density.ceiling x r)| < δ
+Envelope.strict_uniform {x β : ℝ} {r : ℕ} (hr : 2 ≤ r) (hl : ↑r < x) (hu : x < ↑r + 1)
+  (hβ : β < 2 - 1 / Density.ceiling x r) :
+  ∃ (ε : ℝ) (γ : ℝ),
+    0 < ε ∧
+      β < γ ∧
+        ∃ (k : ℕ),
+          0 < k ∧
+            ∀ (σ : ℝ),
+              Density.RationalDensity σ →
+                σ ≠ x →
+                  |σ - x| < ε →
+                    ∃ (V : Type) (x : Fintype V) (x_1 : DecidableEq V) (T : BalancedTreePowers.RootedTree V),
+                      BC.StrictlyBalanced T ∧
+                        T.density = σ ∧ Density.LeafRooted T ∧ ∀ j ≥ k, Density.LowerAt (T.treePowerGraph j) γ
+Envelope.strict_base {ρ β : ℝ} (hq : Density.RationalDensity ρ) (hρ : 2 ≤ ρ) (hβ : β < 2 - 1 / ρ) (L : Bool) :
+  ∃ γ ∈ Endpoint.strictSpectrum ρ L, β < γ
+Envelope.finite_defects {δ : ℝ} (L : Bool) (hδ : 0 < δ) :
+  {ρ : ℝ | Density.RationalDensity ρ ∧ 2 ≤ ρ ∧ δ ≤ Envelope.defect ρ L}.Finite
+Envelope.punctured_defect {x δ : ℝ} (hx : 2 ≤ x) (L : Bool) (hδ : 0 < δ) :
+  ∃ (ε : ℝ), 0 < ε ∧ ∀ (ρ : ℝ), Density.RationalDensity ρ → ρ ≠ x → |ρ - x| < ε → Envelope.defect ρ L < δ
+Envelope.defect_bounds {ρ : ℝ} (hq : Density.RationalDensity ρ) (hρ : 2 ≤ ρ) (L : Bool) :
+  0 ≤ Envelope.defect ρ L ∧ Envelope.defect ρ L < 1 / ρ
+FromLeft.left_limit {r : ℕ} (hr : 2 ≤ r) (L : Bool) {δ : ℝ} (hδ : 0 < δ) :
+  ∃ (ε : ℝ),
+    0 < ε ∧
+      ∀ (ρ : ℝ),
+        Density.RationalDensity ρ →
+          ↑r - ε < ρ →
+            ρ < ↑r →
+              (Endpoint.strictSpectrum ρ L).Nonempty ∧
+                |sSup (Endpoint.strictSpectrum ρ L) - (2 - 1 / ↑r)| < δ ∧
+                  |sSup (Density.spectrum ρ L) - (2 - 1 / ↑r)| < δ
+Endpoint.right_limit {r : ℕ} (hr : 2 ≤ r) (L : Bool) {δ : ℝ} (hδ : 0 < δ) :
+  ∃ (ε : ℝ),
+    0 < ε ∧
+      ∀ (ρ : ℝ),
+        Density.RationalDensity ρ →
+          ↑r < ρ →
+            ρ < ↑r + ε →
+              (Endpoint.strictSpectrum ρ L).Nonempty ∧
+                |sSup (Endpoint.strictSpectrum ρ L) - (2 - 1 / (↑r + 1 / ↑r))| < δ ∧
+                  |sSup (Density.spectrum ρ L) - (2 - 1 / (↑r + 1 / ↑r))| < δ
+Endpoint.strict_integer_value {r : ℕ} (hr : 2 ≤ r) (L : Bool) : IsGreatest (Endpoint.strictSpectrum (↑r) L) (2 - 1 / ↑r)
+Endpoint.strict_jump {r : ℕ} (hr : 2 ≤ r) (L : Bool) :
+  sSup (Endpoint.strictSpectrum (↑r) L) = 2 - 1 / ↑r ∧
+    2 - 1 / ↑r < 2 - 1 / (↑r + 1 / ↑r) ∧
+      ∀ (δ : ℝ),
+        0 < δ →
+          ∃ (ε : ℝ),
+            0 < ε ∧
+              ∀ (ρ : ℝ),
+                Density.RationalDensity ρ →
+                  ↑r < ρ →
+                    ρ < ↑r + ε →
+                      (Endpoint.strictSpectrum ρ L).Nonempty ∧
+                        |sSup (Endpoint.strictSpectrum ρ L) - (2 - 1 / (↑r + 1 / ↑r))| < δ
+Filters.Pattern.fragment_lower (P : Filters.Pattern) {s : ℝ} (hs : 1 < s) (hp : s * ↑P.size < ↑P.price) :
+  ∃ (c : ℕ) (k₀ : ℕ),
+    0 < c ∧
+      0 < k₀ ∧
+        ∃ (γ : ℝ),
+          2 - 1 / s < γ ∧
+            ∀ {V : Type} [inst : Fintype V] [inst_1 : DecidableEq V] {T : BalancedTreePowers.RootedTree V}
+              (a : P.Fragment T c), ∀ k ≥ k₀, Density.LowerAt (T.treePowerGraph k) γ
+Filters.alphabet_exists {u m d w κ r J : ℕ} (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E]
+  [FiniteDimensional K E] [Fintype E] (hw : 0 < w) (hm : 0 < m) (hK : Fintype.card K = 2 ^ w)
+  (hE : Module.finrank K E = m) (hd : m + 1 = 2 * d) (hc : Shadows.Certified K E d u κ) :
+  ∃ (Ω : Type) (f : Fintype Ω) (_ : Nonempty Ω), Nonempty (Filters.Law Ω (w * m) (w * u + 1) κ r J)
+Exteriors.firstKill_card_bound (d j : ℕ) :
+  ∃ (C : ℕ),
+    0 < C ∧
+      ∀ (K E A : Type) [inst : Field K] [inst_1 : Fintype K] [inst_2 : AddCommGroup E] [inst_3 : Module K E]
+        [FiniteDimensional K E] [inst_5 : AddCommGroup A] [inst_6 : Module K A] (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A)
+        (H : Submodule K E),
+        Nat.card { J : Submodule K E // Exteriors.FirstKill ξ H J ∧ Module.finrank K ↥J = Module.finrank K ↥H + j } ≤
+          C * Fintype.card K ^ ((d - 1) * j + j.choose 2)
+Shadows.large_certificates (hc : Shadows.MinimalCounts) (κ H : ℕ) :
+  ∃ (u : ℕ) (m : ℕ) (d : ℕ) (Q : ℕ),
+    0 < u ∧
+      0 < m ∧
+        u * H ≤ m ∧
+          m + 1 = 2 * d ∧
+            ∀ (K E : Type) [inst : Field K] [inst_1 : Fintype K] [inst_2 : AddCommGroup E] [inst_3 : Module K E]
+              [inst_4 : Fintype E] [FiniteDimensional K E],
+              Module.finrank K E = m → Q ≤ Fintype.card K → Shadows.Certified K E d u κ
+Envelope.profile_lower {ρ s : ℝ} {r A B b : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hs : 1 < s) (hc : s < Envelope.C ρ r A B b) :
+  ∃ (I : Type) (x : Fintype I) (x_1 : DecidableEq I) (S : Density.Skeleton ρ I),
+    Envelope.bareCount S.tree = b ∧
+      ∃ (k₀ : ℕ) (γ : ℝ), 0 < k₀ ∧ 2 - 1 / s < γ ∧ ∀ k ≥ k₀, Density.LowerAt (S.tree.treePowerGraph k) γ
+Envelope.C_eq_sup {ρ : ℝ} {r A B b : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hb : 0 < b) :
+  Envelope.C ρ r A B b =
+    ((Finset.Icc 1 b).product (Finset.range A)).sup' ⋯ fun (x : ℕ × ℕ) => Envelope.slope r A B x.1 x.2
+Envelope.C_lower {ρ : ℝ} {r A B b : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hA : 0 < A) (hB : 0 < B) (h : ↑r + 1 - ρ = ↑A / ↑B)
+  (hb : 0 < b) : Density.ceiling ρ r - (↑r + 1 - ρ) / (↑r * ↑b) ≤ Envelope.C ρ r A B b
+Envelope.C_upper {ρ : ℝ} {r A B b : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hb : 0 < b) :
+  Envelope.C ρ r A B b ≤ Density.ceiling ρ r - (↑r + 1 - ρ) / (↑r * (↑r * ↑b + 1))
+Envelope.exponent_upper {V : Type} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V)
+  (hbal : T.IsBalanced) {r A B b k : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ T.density) (hu : T.density < ↑r + 1) (hA : 0 < A)
+  (hB : 0 < B) (h : ↑r + 1 - T.density = ↑A / ↑B) (hb : Envelope.bareCount T ≤ b) (hk : 0 < k) :
+  BC.Upper (T.treePowerGraph k) (2 - 1 / Envelope.C T.density r A B b)
+BalancedTreePowers.theorem_two : BalancedTreePowers.TheoremTwoStmt
+Caterpillar.Body.Completion.arm_parent {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n)
+  (v : Caterpillar.Body.Completion.OldBare) (l : Fin c) : P.skeleton.parent (P.armLast v l) = P.coreSite ↑v
+Caterpillar.Body.Completion.arms_new {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (i : Fin n) :
+  (∑ a : P.Arm, if P.attach a = Sum.inr i then P.finish a else 0) = ρ - 1
+Caterpillar.Body.Completion.arms_old {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (b : B.V) :
+  (∑ a : P.Arm, if P.attach a = Sum.inl b then P.finish a else 0) = if B.sc.top = b then 1 - B.weight else 0
+Caterpillar.Body.Completion.bareCount {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) :
+  Envelope.bareCount P.skeleton.tree = B.bare + n
+Caterpillar.Body.Completion.core_injective {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) :
+  Function.Injective P.coreVertex
+Caterpillar.Body.Completion.decode_root {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n)
+  (a : B.pattern.Root c) : P.decode (P.rootVertex a) = some (a.fst, ↑a.snd)
+Caterpillar.Body.Completion.edge_adj {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (i : B.V)
+  (hi : i ≠ B.sc.top) : P.skeleton.tree.tree.Adj (P.coreVertex i) (P.coreVertex (B.sc.parent i))
+Caterpillar.Body.Completion.incoming_new {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (i : Fin n) :
+  (∑ j : P.Site, if j ≠ P.scaffold.top ∧ P.scaffold.parent j = Sum.inr i then P.scaffold.load j else 0) = 0
+Caterpillar.Body.Completion.incoming_old {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (b : B.V) :
+  (∑ j : P.Site, if j ≠ P.scaffold.top ∧ P.scaffold.parent j = Sum.inl b then P.scaffold.load j else 0) =
+    ∑ j : B.V, if j ≠ B.sc.top ∧ B.sc.parent j = b then B.sc.load j else 0
+Caterpillar.Body.Completion.marked {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) (a : P.Arm) :
+  (P.chain a).marked
+Caterpillar.Body.Completion.root_injective {ρ : ℝ} {B : Caterpillar.Body ρ} {c n : ℕ} (P : B.Completion c n) :
+  Function.Injective P.rootVertex
+Caterpillar.Body.affine {ρ : ℝ} (B : Caterpillar.Body ρ) : ∃ (K : ℕ), 1 - B.weight = ↑B.size * ρ - ↑K
+Caterpillar.Body.complete {ρ : ℝ} (B : Caterpillar.Body ρ) (hq : Density.RationalDensity ρ) (hρ : 2 ≤ ρ)
+  (hw : 0 < B.weight) (c b : ℕ) (hb : B.bare ≤ b) :
+  ∃ (V : Type) (x : Fintype V) (x_1 : DecidableEq V) (T : BalancedTreePowers.RootedTree V),
+    T.IsBalanced ∧ T.density = ρ ∧ Density.LeafRooted T ∧ Envelope.bareCount T = b ∧ Nonempty (B.pattern.Fragment T c)
+Caterpillar.Body.complete_skeleton {ρ : ℝ} (B : Caterpillar.Body ρ) (hq : Density.RationalDensity ρ) (hρ : 2 ≤ ρ)
+  (hw : 0 < B.weight) (c b : ℕ) (hb : B.bare ≤ b) :
+  ∃ (I : Type) (x : Fintype I) (x_1 : DecidableEq I) (S : Density.Skeleton ρ I),
+    Envelope.bareCount S.tree = b ∧ Nonempty (B.pattern.Fragment S.tree c)
+Caterpillar.Body.completion_exists {ρ : ℝ} (B : Caterpillar.Body ρ) (hq : Density.RationalDensity ρ) (hρ : 2 ≤ ρ)
+  (hw : 0 < B.weight) (c n : ℕ) : Nonempty (B.Completion c n)
+Caterpillar.Body.demand_eq {ρ : ℝ} (P : Caterpillar.Body ρ) : P.pattern.demand = ∑ v : P.V, P.sc.roots v + P.bare
+Caterpillar.Body.pattern_edge_iff {ρ : ℝ} (B : Caterpillar.Body ρ) (x : B.V × B.V) :
+  x ∈ B.pattern.edges ↔ x.1 ≠ B.sc.top ∧ x.2 = B.sc.parent x.1
+Caterpillar.Body.pattern_edges_card {ρ : ℝ} (B : Caterpillar.Body ρ) : B.pattern.edges.card + 1 = B.size
+Caterpillar.Body.pattern_roots {ρ : ℝ} (B : Caterpillar.Body ρ) (v : B.V) : B.pattern.roots v = B.sc.roots v
+Caterpillar.Body.pattern_size {ρ : ℝ} (B : Caterpillar.Body ρ) : B.pattern.size = B.size
+Caterpillar.Body.price_eq {ρ : ℝ} (P : Caterpillar.Body ρ) : ↑P.pattern.price = ↑P.size * ρ + P.weight + ↑P.bare - 1
+Caterpillar.Body.target {ρ : ℝ} (P : Caterpillar.Body ρ) {r A B i L : ℕ} (hr : 2 ≤ r)
+  (hj : P.size = Envelope.denom r A B i L) (hi : P.bare = i) (hw : P.weight = (↑r + 1 - ρ) * ↑P.size - ↑r * ↑i - ↑L) :
+  ↑P.pattern.price / ↑P.pattern.size = Envelope.slope r A B i L
+Caterpillar.Body.total_payment {ρ : ℝ} (B : Caterpillar.Body ρ) :
+  ↑(∑ v : B.V, B.sc.roots v) + ↑B.size - B.weight = ↑B.size * ρ
+Caterpillar.bare_body {ρ h : ℝ} {r i : ℕ} (hr : 2 ≤ r) (hh : 0 < h ∧ h ≤ 1) (he : ↑r + 1 - h = ρ) (hi : 1 ≤ i) :
+  ∃ (B : Caterpillar.Body ρ), B.size = Caterpillar.stageSize h r i ∧ B.bare = i ∧ B.weight = Caterpillar.stageLoad h r i
+Caterpillar.bare_parent {ρ h t : ℝ} {n : ℕ} (B E : Caterpillar.Body ρ) (hs : E.size = 1) (hb : E.bare = 0)
+  (hw : E.weight = h) (ht : 0 ≤ t ∧ t ≤ 1) (hm : 1 - t + B.weight + ↑n * h = ρ) :
+  ∃ (P : Caterpillar.Body ρ), P.size = B.size + n + 1 ∧ P.bare = B.bare + 1 ∧ P.weight = t
+Caterpillar.bare_star {ρ h t : ℝ} {n : ℕ} (B : Caterpillar.Body ρ) (hs : B.size = 1) (hb : B.bare = 0)
+  (hw : B.weight = h) (hn : 0 < n) (ht : 0 ≤ t ∧ t ≤ 1) (hm : 1 - t + ↑n * h = ρ) :
+  ∃ (P : Caterpillar.Body ρ), P.size = n + 1 ∧ P.bare = 1 ∧ P.weight = t
+Caterpillar.core_exists {ρ : ℝ} {r i j L : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hi : 1 ≤ i)
+  (hw : 1 - (↑r + 1 - ρ) < (↑r + 1 - ρ) * ↑j - ↑r * ↑i - ↑L ∧ (↑r + 1 - ρ) * ↑j - ↑r * ↑i - ↑L ≤ 1) :
+  ∃ (B : Caterpillar.Body ρ), B.size = j ∧ B.bare = i ∧ B.weight = (↑r + 1 - ρ) * ↑j - ↑r * ↑i - ↑L
+Caterpillar.core_exists_aux {ρ h : ℝ} {r i j L : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (he : h = ↑r + 1 - ρ)
+  (hi : 1 ≤ i) (hw : 1 - h < h * ↑j - ↑r * ↑i - ↑L ∧ h * ↑j - ↑r * ↑i - ↑L ≤ 1) :
+  ∃ (B : Caterpillar.Body ρ), B.size = j ∧ B.bare = i ∧ B.weight = h * ↑j - ↑r * ↑i - ↑L
+Caterpillar.join {ρ t : ℝ} {q : ℕ} {A : Type} [Fintype A] [DecidableEq A] (B : A → Caterpillar.Body ρ)
+  (ht : 0 ≤ t ∧ t ≤ 1) (hq : 0 < q ∨ Nonempty A) (hm : ↑q + (1 - t) + ∑ i : A, (B i).weight = ρ) :
+  ∃ (P : Caterpillar.Body ρ),
+    P.size = 1 + ∑ i : A, (B i).size ∧ P.bare = (if q = 0 then 1 else 0) + ∑ i : A, (B i).bare ∧ P.weight = t
+Caterpillar.leaf {ρ h : ℝ} {r : ℕ} (hr : 0 < r) (hh : 0 ≤ h ∧ h ≤ 1) (he : ↑r + 1 - h = ρ) :
+  ∃ (B : Caterpillar.Body ρ), B.size = 1 ∧ B.bare = 0 ∧ B.weight = h
+Caterpillar.marked_extend {ρ h : ℝ} {r : ℕ} (B : Caterpillar.Body ρ) (hr : 2 ≤ r) (hh : 0 < h ∧ h ≤ 1)
+  (he : ↑r + 1 - h = ρ) (m : ℕ) :
+  ∃ (P : Caterpillar.Body ρ),
+    P.size = B.size + m ∧ P.bare = B.bare ∧ (∃ (L : ℕ), P.weight = B.weight + ↑m * h - ↑L) ∧ (0 < m → 0 < P.weight)
+Caterpillar.marked_one_chain {ρ : ℝ} (hq : Density.RationalDensity ρ) (hρ : 2 ≤ ρ) :
+  ∃ (P : Density.Chain ρ 0 1), P.marked
+Caterpillar.marked_parent {ρ t : ℝ} {q : ℕ} (B : Caterpillar.Body ρ) (hq : 0 < q) (ht : 0 ≤ t ∧ t ≤ 1)
+  (hm : ↑q + (1 - t) + B.weight = ρ) : ∃ (P : Caterpillar.Body ρ), P.size = B.size + 1 ∧ P.bare = B.bare ∧ P.weight = t
+Caterpillar.no_bare_body {ρ : ℝ} (hq : Density.RationalDensity ρ) (hρ : 2 ≤ ρ) :
+  ∃ (P : Caterpillar.Body ρ), P.bare = 0 ∧ P.weight = 1
+Caterpillar.raiseZero_marked {ρ : ℝ} (P : Density.Chain ρ 0 0) (h : P.marked) : (Caterpillar.raiseZero P).marked
+Caterpillar.stage_le {ρ h : ℝ} {r i j L : ℕ} (hh : 0 < h) (he : h = ↑r + 1 - ρ) (hl : ↑r ≤ ρ)
+  (hw : 1 - h < h * ↑j - ↑r * ↑i - ↑L) : Caterpillar.stageSize h r i ≤ j
+Caterpillar.stage_range {h : ℝ} (r i : ℕ) (hh : 0 < h) :
+  0 ≤ Caterpillar.stageLoad h r i ∧ Caterpillar.stageLoad h r i < h
+Caterpillar.stage_step {h : ℝ} {r : ℕ} (hr : 2 ≤ r) (hh : 0 < h ∧ h ≤ 1) (i : ℕ) :
+  Caterpillar.stageSize h r i + 2 ≤ Caterpillar.stageSize h r (i + 1)
+Density.Skeleton.bareCount_eq {ρ : ℝ} {I : Type} [Fintype I] [DecidableEq I] (S : Density.Skeleton ρ I) :
+  Envelope.bareCount S.tree = {i : I | S.roots i = 0}.card
+Density.Skeleton.bare_inl_iff {ρ : ℝ} {I : Type} [Fintype I] [DecidableEq I] (S : Density.Skeleton ρ I) (i : I) :
+  Sum.inl i ∈ Density.bareSet S.tree ↔ S.roots i = 0
+Density.Skeleton.perturb {ρ σ : ℝ} {I : Type} [Fintype I] [DecidableEq I] (S : Density.Skeleton ρ I) {p b : ℕ}
+  (hs : 2 ≤ σ) (hσ : ↑b * σ = ↑p) (hb : 2 ≤ b) (hpb : p.Coprime b) (hl : (↑(Fintype.card I) + 1) * (1 / ↑b) < σ - ρ)
+  (hu : σ - ρ + (↑(Fintype.card I) + 1) * (1 / ↑b) < 1) :
+  ∃ (V : Type) (x : Fintype V) (x_1 : DecidableEq V) (T : BalancedTreePowers.RootedTree V),
+    BC.StrictlyBalanced T ∧
+      T.density = σ ∧
+        Density.LeafRooted T ∧ ∀ (k : ℕ), BalancedTreePowers.HasCopy (T.treePowerGraph k) (S.tree.treePowerGraph k)
+Density.below_ceiling {ρ γ : ℝ} {r : ℕ} {leaves : Bool} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1)
+  (h : γ ∈ Density.spectrum ρ leaves) : γ < 2 - 1 / Density.ceiling ρ r
+Density.exponent_upper {V : Type} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V)
+  (hbal : T.IsBalanced) {r k : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ T.density) (hu : T.density < ↑r + 1) (hk : 0 < k) :
+  ∃ (s : ℝ), 0 < s ∧ s < Density.ceiling T.density r ∧ BC.Upper (T.treePowerGraph k) (2 - 1 / s)
+Envelope.A_le_B {ρ : ℝ} {r A B : ℕ} (hl : ↑r ≤ ρ) (hB : 0 < B) (h : ↑r + 1 - ρ = ↑A / ↑B) : A ≤ B
+Envelope.C_lt {ρ : ℝ} {r A B b : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) : Envelope.C ρ r A B b < ↑r + 1
+Envelope.C_lt_ceiling {ρ : ℝ} {r A B b : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hb : 0 < b) : Envelope.C ρ r A B b < Density.ceiling ρ r
+Envelope.C_pos {ρ : ℝ} {r A B b : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) : 0 < Envelope.C ρ r A B b
+Envelope.C_zero (ρ : ℝ) (r A B : ℕ) : Envelope.C ρ r A B 0 = ρ
+Envelope.all_slope_le_C {ρ : ℝ} {r A B b i L : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hi : 1 ≤ i) (hib : i ≤ b) : Envelope.slope r A B i L ≤ Envelope.C ρ r A B b
+Envelope.all_slope_le_Window {ρ : ℝ} {r A B b i : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hi : 1 ≤ i) (hib : i ≤ b) (L : ℕ) : Envelope.slope r A B i L ≤ Envelope.Window ρ r b
+Envelope.base_ratio {ρ : ℝ} {r A B i : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hi : 1 ≤ i) :
+  ↑((r - 1) * i + 1 + 0) / ↑(Envelope.denom r A B i 0) ≤ ↑r / (↑(r * B / A) + 1)
+Envelope.boundedSpectrum_forget {ρ γ : ℝ} {leaves : Bool} {b : ℕ} (hγ : γ ∈ Envelope.boundedSpectrum ρ leaves b) :
+  γ ∈ Density.spectrum ρ leaves
+Envelope.candidates_nonempty {b A : ℕ} (hb : 0 < b) (hA : 0 < A) : ((Finset.Icc 1 b).product (Finset.range A)).Nonempty
+Envelope.ceil_ri_le_denom {ρ : ℝ} {r A B i L : ℕ} (hl : ↑r ≤ ρ) (hA : 0 < A) (hB : 0 < B) (h : ↑r + 1 - ρ = ↑A / ↑B) :
+  ⌈↑r * ↑i / (↑r + 1 - ρ)⌉₊ ≤ Envelope.denom r A B i L
+Envelope.ceiling_form {ρ : ℝ} {r : ℕ} (hr : 0 < r) : Density.ceiling ρ r = ↑r + 1 - (↑r + 1 - ρ) * (↑r - 1) / ↑r
+Envelope.continuousAt_exponent {x : ℝ} {r : ℕ} (hr : 2 ≤ r) (hl : ↑r < x) (hu : x < ↑r + 1) :
+  ContinuousAt (fun (y : ℝ) => 2 - 1 / Density.ceiling y r) x
+Envelope.denom_bounds {ρ : ℝ} {r A B i L : ℕ} (hA : 0 < A) (hB : 0 < B) (h : ↑r + 1 - ρ = ↑A / ↑B) :
+  (↑r + 1 - ρ) * ↑(Envelope.denom r A B i L) ≤ ↑(r * i + 1 + L) ∧
+    ↑(r * i + 1 + L) < (↑r + 1 - ρ) * (↑(Envelope.denom r A B i L) + 1)
+Envelope.denom_eq_floor {ρ : ℝ} {r A B i L : ℕ} (hA : 0 < A) (hB : 0 < B) (h : ↑r + 1 - ρ = ↑A / ↑B) :
+  Envelope.denom r A B i L = ⌊↑(r * i + 1 + L) / (↑r + 1 - ρ)⌋₊
+Envelope.denom_ge {ρ : ℝ} {r A B i L : ℕ} (hl : ↑r ≤ ρ) (hA : 0 < A) (hB : 0 < B) (h : ↑r + 1 - ρ = ↑A / ↑B) :
+  r * i + 1 + L ≤ Envelope.denom r A B i L
+Envelope.denom_period (r A B i L : ℕ) (hA : 0 < A) :
+  Envelope.denom r A B i L = Envelope.denom r A B i (L % A) + B * (L / A)
+Envelope.denom_pos {ρ : ℝ} {r A B i L : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hi : 1 ≤ i) : 0 < Envelope.denom r A B i L
+Envelope.denom_step (r A B i L : ℕ) (hA : 0 < A) :
+  Envelope.denom r A B i (L + r) ≤ Envelope.denom r A B i L + r * B / A + 1
+Envelope.difference_lt {δ a b z : ℝ} (ha : |a - z| < δ / 2) (hb : |b - z| < δ / 2) : b - a < δ
+Envelope.exactSpectrum_subset (ρ : ℝ) (leaves : Bool) (b : ℕ) :
+  Envelope.exactSpectrum ρ leaves b ⊆ Envelope.boundedSpectrum ρ leaves b
+Envelope.exists_C_gt {ρ s : ℝ} {r A B : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hs : s < Density.ceiling ρ r) : ∃ (b : ℕ), 0 < b ∧ s < Envelope.C ρ r A B b
+Envelope.exists_maximizer {ρ : ℝ} {r A B b : ℕ} (hC : ρ < Envelope.C ρ r A B b) :
+  ∃ (i : ℕ) (L : ℕ), 1 ≤ i ∧ i ≤ b ∧ L < A ∧ Envelope.C ρ r A B b = Envelope.slope r A B i L
+Envelope.exponent_mono {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) : 2 - 1 / s ≤ 2 - 1 / t
+Envelope.finite_bound {ρ : ℝ} {r A B b e j i : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hj : 0 < j) (hi : 1 ≤ i) (hib : i ≤ b) (hbal : ↑e ≤ ρ * ↑j)
+  (hcap : e + r * i + 1 ≤ (r + 1) * j) : ↑(e + i) / ↑j ≤ Envelope.C ρ r A B b
+Envelope.full_of_profile {ρ : ℝ} {r A B : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (leaves : Bool)
+  (bounded : ∀ (b : ℕ), 0 < b → IsLUB (Envelope.boundedSpectrum ρ leaves b) (2 - 1 / Envelope.C ρ r A B b)) :
+  IsLUB (Density.spectrum ρ leaves) (2 - 1 / Density.ceiling ρ r)
+Envelope.indices_nonempty (b A : ℕ) : (Envelope.indices b A).Nonempty
+Envelope.integer_C {r : ℕ} (hr : 2 ≤ r) (b : ℕ) : Envelope.C (↑r) r 1 1 b = ↑r + ↑b / (↑r * ↑b + 1)
+Envelope.large_denominators (x : ℝ) (d : ℕ) :
+  ∃ (ε : ℝ), 0 < ε ∧ ∀ (σ : ℝ), σ ≠ x → |σ - x| < ε → ∀ (p b : ℕ), 0 < b → ↑b * σ = ↑p → d ≤ b
+Envelope.marked_skeleton_lower {ρ : ℝ} {I : Type} [Fintype I] [DecidableEq I] (S : Density.Skeleton ρ I)
+  (hm : ∀ (i : I), 0 < S.roots i) {β : ℝ} (hρ : 1 < ρ) (hβ : β < 2 - 1 / ρ) :
+  ∃ (k : ℕ), 0 < k ∧ ∃ (γ : ℝ), β < γ ∧ Density.LowerAt (S.tree.treePowerGraph k) γ
+Envelope.mass_mul {ρ : ℝ} {r A B : ℕ} (hB : 0 < B) (h : ↑r + 1 - ρ = ↑A / ↑B) : (↑r + 1 - ρ) * ↑B = ↑A
+Envelope.mass_of_rational {ρ : ℝ} {r : ℕ} (hq : Density.RationalDensity ρ) (hu : ρ < ↑r + 1) :
+  ∃ (A : ℕ) (B : ℕ), 0 < A ∧ 0 < B ∧ ↑r + 1 - ρ = ↑A / ↑B
+Envelope.maximizer {ρ : ℝ} {r A B b : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hb : 0 < b) :
+  ∃ (i : ℕ) (L : ℕ),
+    1 ≤ i ∧
+      i ≤ b ∧
+        L < A ∧
+          Envelope.C ρ r A B b = Envelope.slope r A B i L ∧
+            0 < Envelope.denom r A B i L ∧
+              r * i + 1 + L ≤ Envelope.denom r A B i L ∧
+                1 - (↑r + 1 - ρ) < (↑r + 1 - ρ) * ↑(Envelope.denom r A B i L) - ↑r * ↑i - ↑L ∧
+                  (↑r + 1 - ρ) * ↑(Envelope.denom r A B i L) - ↑r * ↑i - ↑L ≤ 1
+Envelope.optimal_core {ρ : ℝ} {r A B : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (b : ℕ) :
+  ∃ (P : Caterpillar.Body ρ), P.bare ≤ b ∧ 0 < P.weight ∧ ↑P.pattern.price / ↑P.pattern.size = Envelope.C ρ r A B b
+Envelope.padTree_maxDensity_le_C {V : Type} [Fintype V] [DecidableEq V] (T : BalancedTreePowers.RootedTree V)
+  (hbal : T.IsBalanced) {r A B b : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ T.density) (hu : T.density < ↑r + 1) (hA : 0 < A)
+  (hB : 0 < B) (h : ↑r + 1 - T.density = ↑A / ↑B) (hb : Envelope.bareCount T ≤ b) :
+  (Density.padTree T).maxDensity ≤ Envelope.C T.density r A B b
+Envelope.positive_core {ρ : ℝ} {r A B b : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hb : 0 < b) :
+  ∃ (P : Caterpillar.Body ρ), P.bare ≤ b ∧ 0 < P.weight ∧ ↑P.pattern.price / ↑P.pattern.size = Envelope.C ρ r A B b
+Envelope.punctured_limit {x : ℝ} {r : ℕ} (hr : 2 ≤ r) (hl : ↑r < x) (hu : x < ↑r + 1)
+  (good : ∀ (ρ : ℝ), Density.RationalDensity ρ → ↑r < ρ → ρ < x → Envelope.Good ρ r) (L : Bool) {δ : ℝ} (hδ : 0 < δ) :
+  ∃ (ε : ℝ),
+    0 < ε ∧
+      ∀ (σ : ℝ),
+        Density.RationalDensity σ →
+          σ ≠ x →
+            |σ - x| < ε →
+              (Endpoint.strictSpectrum σ L).Nonempty ∧
+                |sSup (Endpoint.strictSpectrum σ L) - (2 - 1 / Density.ceiling x r)| < δ
+Envelope.punctured_limit_both {x : ℝ} {r : ℕ} (hr : 2 ≤ r) (hl : ↑r < x) (hu : x < ↑r + 1)
+  (good : ∀ (ρ : ℝ), Density.RationalDensity ρ → ↑r < ρ → ρ < x → Envelope.Good ρ r) (L : Bool) {δ : ℝ} (hδ : 0 < δ) :
+  ∃ (ε : ℝ),
+    0 < ε ∧
+      ∀ (σ : ℝ),
+        Density.RationalDensity σ →
+          σ ≠ x →
+            |σ - x| < ε →
+              (Endpoint.strictSpectrum σ L).Nonempty ∧
+                |sSup (Endpoint.strictSpectrum σ L) - (2 - 1 / Density.ceiling x r)| < δ ∧
+                  |sSup (Density.spectrum σ L) - (2 - 1 / Density.ceiling x r)| < δ
+Envelope.rational_of_mass {ρ : ℝ} {r A B : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hB : 0 < B) (h : ↑r + 1 - ρ = ↑A / ↑B) :
+  Density.RationalDensity ρ
+Envelope.reaches_ceiling {ρ : ℝ} {r : ℕ} (hq : Density.RationalDensity ρ) (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) :
+  Envelope.Good ρ r
+Envelope.realize {ρ s : ℝ} {b : ℕ} (hq : Density.RationalDensity ρ) (hρ : 2 ≤ ρ) (P : Caterpillar.Body ρ)
+  (hbare : P.bare ≤ b) (hw : 0 < P.weight) (hs : 1 < s) (hprice : s < ↑P.pattern.price / ↑P.pattern.size) :
+  ∃ (I : Type) (x : Fintype I) (x_1 : DecidableEq I) (S : Density.Skeleton ρ I),
+    Envelope.bareCount S.tree = b ∧
+      ∃ (k₀ : ℕ) (γ : ℝ), 0 < k₀ ∧ 2 - 1 / s < γ ∧ ∀ k ≥ k₀, Density.LowerAt (S.tree.treePowerGraph k) γ
+Envelope.rho_le_C (ρ : ℝ) (r A B b : ℕ) : ρ ≤ Envelope.C ρ r A B b
+Envelope.rho_le_Window (ρ : ℝ) (r b : ℕ) : ρ ≤ Envelope.Window ρ r b
+Envelope.rho_lt_C {ρ : ℝ} {r A B b : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hb : 0 < b) : ρ < Envelope.C ρ r A B b
+Envelope.skeletonBody_bare {ρ : ℝ} {I : Type} [Fintype I] [DecidableEq I] (S : Density.Skeleton ρ I)
+  (hm : ∀ (i : I), 0 < S.roots i) : (Envelope.skeletonBody S).bare = 0
+Envelope.skeletonBody_weight {ρ : ℝ} {I : Type} [Fintype I] [DecidableEq I] (S : Density.Skeleton ρ I) :
+  (Envelope.skeletonBody S).weight = 1
+Envelope.slope_le_C (ρ : ℝ) (r A B b : ℕ) {i L : ℕ} (hi : 1 ≤ i) (hib : i ≤ b) (hL : L < A) :
+  Envelope.slope r A B i L ≤ Envelope.C ρ r A B b
+Envelope.slope_le_Window {ρ : ℝ} {r A B b i L : ℕ} (hA : 0 < A) (hB : 0 < B) (h : ↑r + 1 - ρ = ↑A / ↑B) (hi : 1 ≤ i)
+  (hib : i ≤ b) (hL : L < r) : Envelope.slope r A B i L ≤ Envelope.Window ρ r b
+Envelope.slope_le_iff {r A B i L : ℕ} {Z : ℝ} (hd : 0 < Envelope.denom r A B i L) :
+  Envelope.slope r A B i L ≤ Z ↔ (↑r + 1 - Z) * ↑(Envelope.denom r A B i L) ≤ ↑((r - 1) * i + 1 + L)
+Envelope.slope_step_bound {ρ Z : ℝ} {r A B i L : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hi : 1 ≤ i) (hL : Envelope.slope r A B i L ≤ Z) (h₀ : Envelope.slope r A B i 0 ≤ Z) :
+  Envelope.slope r A B i (L + r) ≤ Z
+Envelope.slope_zero_gt {ρ : ℝ} {r A B i : ℕ} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (_hu : ρ < ↑r + 1) (hA : 0 < A) (hB : 0 < B)
+  (h : ↑r + 1 - ρ = ↑A / ↑B) (hi : 1 ≤ i) : ρ < Envelope.slope r A B i 0
+Envelope.spectrum_bound {ρ γ : ℝ} {r A B b : ℕ} {leaves exact : Bool} (hr : 2 ≤ r) (hl : ↑r ≤ ρ) (hu : ρ < ↑r + 1)
+  (hA : 0 < A) (hB : 0 < B) (h : ↑r + 1 - ρ = ↑A / ↑B) (hγ : γ ∈ Envelope.spectrum ρ leaves b exact) :
+  γ ≤ 2 - 1 / Envelope.C ρ r A B b
+Envelope.strict_floor_bound {ρ : ℝ} (hq : Density.RationalDensity ρ) (hρ : 2 ≤ ρ) (L : Bool) :
+  2 - 1 / ρ ≤ sSup (Endpoint.strictSpectrum ρ L)
+Envelope.strict_marked_skeleton {ρ : ℝ} (hq : Density.RationalDensity ρ) (hρ : 2 ≤ ρ) :
+  ∃ (I : Type) (x : Fintype I) (x_1 : DecidableEq I) (S : Density.Skeleton ρ I),
+    S.interiorLoads ∧ ∀ (i : I), 0 < S.roots i
+Envelope.uniform_lower {x β : ℝ} {r : ℕ} (hr : 2 ≤ r) (hl : ↑r < x) (hu : x < ↑r + 1)
+  (good : ∀ (ρ : ℝ), Density.RationalDensity ρ → ↑r < ρ → ρ < x → Envelope.Good ρ r)
+  (hβ : β < 2 - 1 / Density.ceiling x r) :
+  ∃ (ε : ℝ) (γ : ℝ),
+    0 < ε ∧
+      β < γ ∧
+        ∃ (k : ℕ),
+          0 < k ∧
+            ∀ (σ : ℝ),
+              Density.RationalDensity σ →
+                σ ≠ x →
+                  |σ - x| < ε →
+                    ∃ (V : Type) (x : Fintype V) (x_1 : DecidableEq V) (T : BalancedTreePowers.RootedTree V),
+                      BC.StrictlyBalanced T ∧
+                        T.density = σ ∧ Density.LeafRooted T ∧ Density.LowerAt (T.treePowerGraph k) γ
+Envelope.uniform_perturb {ρ x : ℝ} {I : Type} [Fintype I] [DecidableEq I] (S : Density.Skeleton ρ I) (hx : 2 < x)
+  (hl : ρ < x) (hu : x - ρ < 1) :
+  ∃ (ε : ℝ),
+    0 < ε ∧
+      ∀ (σ : ℝ),
+        Density.RationalDensity σ →
+          σ ≠ x →
+            |σ - x| < ε →
+              ∃ (V : Type) (x : Fintype V) (x_1 : DecidableEq V) (T : BalancedTreePowers.RootedTree V),
+                BC.StrictlyBalanced T ∧
+                  T.density = σ ∧
+                    Density.LeafRooted T ∧
+                      ∀ (k : ℕ), BalancedTreePowers.HasCopy (T.treePowerGraph k) (S.tree.treePowerGraph k)
+Envelope.upper_mono {X : Type} {F : SimpleGraph X} {s t : ℝ} (hst : s ≤ t) (hs : BC.Upper F s) : BC.Upper F t
+Envelope.winScore_eq_score {ρ : ℝ} {r A B : ℕ} (hA : 0 < A) (hB : 0 < B) (h : ↑r + 1 - ρ = ↑A / ↑B) (x : ℕ × ℕ) :
+  Envelope.winScore ρ r x = Envelope.score ρ r A B x
+Exteriors.Minimal.card_codim {K V : Type} [Field K] [AddCommGroup V] [Module K V] [Fintype K] [FiniteDimensional K V]
+  {P U : Submodule K V} {j : ℕ} (h : Module.finrank K ↥P = Module.finrank K ↥U + j) :
+  Nat.card ↥P = Fintype.card K ^ j * Nat.card ↥U
+Exteriors.Minimal.card_codim_small {K V : Type} [Field K] [AddCommGroup V] [Module K V] [Fintype K]
+  [FiniteDimensional K V] {P U : Submodule K V} {j : ℕ} (h : Module.finrank K ↥P = Module.finrank K ↥U + j) :
+  Nat.card ↥U = Fintype.card K ^ (Module.finrank K ↥P - j)
+Exteriors.Minimal.card_le_one_subsingleton {T : Type} [Subsingleton T] : Nat.card T ≤ 1
+Exteriors.Minimal.card_le_twice_nonmem {K V : Type} [Field K] [AddCommGroup V] [Module K V] (U R : Submodule K V)
+  [Finite ↥U] (h : ∃ x ∈ U, x ∉ R) : Nat.card ↥U ≤ 2 * Nat.card { x : ↥U // ↑x ∉ R }
+Exteriors.Minimal.contraction_vanishes {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A]
+  [Module K A] {n : ℕ} {ξ : V [⋀^Fin (n + 1)]→ₗ[K] A} {U : Submodule K V} (h : Exteriors.Minimal.Vanishes ξ U) {x : V}
+  (hx : x ∈ U) : Exteriors.Minimal.Vanishes (ξ.curryLeft x) U
+Exteriors.Minimal.cover_upper {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  [Fintype K] [FiniteDimensional K V] {n j : ℕ} (ξ : V [⋀^Fin (n + 2)]→ₗ[K] A) (P : Submodule K V) (C1 C2 : Fin j → ℕ)
+  (h1 :
+    ∀ (φ : ↥P) (l : Fin j),
+      Nat.card (Exteriors.Minimal.Family (ξ.curryLeft ↑φ) P (↑l + 1)) ≤
+        C1 l * Fintype.card K ^ Exteriors.Minimal.expo (n + 1) (↑l + 1))
+  (h2 :
+    ∀ (l : Fin j) (M : Submodule K V),
+      Nat.card (Exteriors.Minimal.Family ξ M (j - (↑l + 1))) ≤
+        C2 l * Fintype.card K ^ Exteriors.Minimal.expo (n + 2) (j - (↑l + 1))) :
+  Nat.card (Exteriors.Minimal.Cover ξ P j) ≤
+    Nat.card ↥P *
+      ∑ l : Fin j,
+        C1 l * C2 l *
+          Fintype.card K ^ (Exteriors.Minimal.expo (n + 1) (↑l + 1) + Exteriors.Minimal.expo (n + 2) (j - (↑l + 1)))
+Exteriors.Minimal.double_count_bound {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A]
+  [Module K A] [Fintype K] [FiniteDimensional K V] {n j : ℕ} (ξ : V [⋀^Fin (n + 2)]→ₗ[K] A) (P : Submodule K V)
+  (hj : 0 < j) (C1 C2 : Fin j → ℕ)
+  (h1 :
+    ∀ (φ : ↥P) (l : Fin j),
+      Nat.card (Exteriors.Minimal.Family (ξ.curryLeft ↑φ) P (↑l + 1)) ≤
+        C1 l * Fintype.card K ^ Exteriors.Minimal.expo (n + 1) (↑l + 1))
+  (h2 :
+    ∀ (l : Fin j) (M : Submodule K V),
+      Nat.card (Exteriors.Minimal.Family ξ M (j - (↑l + 1))) ≤
+        C2 l * Fintype.card K ^ Exteriors.Minimal.expo (n + 2) (j - (↑l + 1))) :
+  Nat.card (Exteriors.Minimal.Family ξ P j) ≤
+    (2 * ∑ l : Fin j, C1 l * C2 l) * Fintype.card K ^ Exteriors.Minimal.expo (n + 2) j
+Exteriors.Minimal.exists_cover {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  [Fintype K] [FiniteDimensional K V] {n j : ℕ} (ξ : V [⋀^Fin (n + 2)]→ₗ[K] A) (P : Submodule K V)
+  (u : Exteriors.Minimal.Pairs ξ P j) :
+  ∃ (t : Exteriors.Minimal.Cover ξ P j), ↑t.snd.snd.snd = ↑u.fst ∧ ↑t.fst = ↑↑u.snd
+Exteriors.Minimal.exists_maxZero {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  [Finite K] [FiniteDimensional K V] {d : ℕ} (ξ : V [⋀^Fin d]→ₗ[K] A) (P U : Submodule K V) (hU : U ≤ P)
+  (hz : Exteriors.Minimal.Vanishes ξ U) : ∃ (M : Submodule K V), U ≤ M ∧ Exteriors.Minimal.MaxZero ξ P M
+Exteriors.Minimal.expo_merge {d j l : ℕ} (hd : 2 ≤ d) (hl : 1 ≤ l) (hlj : l ≤ j) :
+  j + Exteriors.Minimal.expo (d - 1) l + Exteriors.Minimal.expo d (j - l) ≤ Exteriors.Minimal.expo d j
+Exteriors.Minimal.family_card_codim_zero {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A]
+  [Module K A] [FiniteDimensional K V] {d : ℕ} (ξ : V [⋀^Fin d]→ₗ[K] A) (P : Submodule K V) :
+  Nat.card (Exteriors.Minimal.Family ξ P 0) ≤ 1
+Exteriors.Minimal.family_card_one {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  {ξ : V [⋀^Fin 1]→ₗ[K] A} (P : Submodule K V) (j : ℕ) : Nat.card (Exteriors.Minimal.Family ξ P j) ≤ 1
+Exteriors.Minimal.family_card_zero {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  {ξ : V [⋀^Fin 0]→ₗ[K] A} (P : Submodule K V) (j : ℕ) : Nat.card (Exteriors.Minimal.Family ξ P j) ≤ 1
+Exteriors.Minimal.maxZero_exists_good {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A]
+  [Module K A] {n : ℕ} {ξ : V [⋀^Fin (n + 2)]→ₗ[K] A} {P U : Submodule K V} (h : Exteriors.Minimal.MaxZero ξ P U)
+  (hlt : U < P) : ∃ x ∈ U, ¬Exteriors.Minimal.Vanishes (ξ.curryLeft x) P
+Exteriors.Minimal.maxZero_one_eq {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  {ξ : V [⋀^Fin 1]→ₗ[K] A} {P U : Submodule K V} (h : Exteriors.Minimal.MaxZero ξ P U) : U = P ⊓ ξ.curryLeft.ker
+Exteriors.Minimal.maxZero_restrict {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  {d : ℕ} {ξ : V [⋀^Fin d]→ₗ[K] A} {P U S : Submodule K V} (h : Exteriors.Minimal.MaxZero ξ P U) (hu : U ≤ S)
+  (hs : S ≤ P) : Exteriors.Minimal.MaxZero ξ S U
+Exteriors.Minimal.maxZero_zero_eq {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  {ξ : V [⋀^Fin 0]→ₗ[K] A} {P U : Submodule K V} (h : Exteriors.Minimal.MaxZero ξ P U) : U = P
+Exteriors.Minimal.pair_le_cover {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  [Fintype K] [FiniteDimensional K V] {n j : ℕ} (ξ : V [⋀^Fin (n + 2)]→ₗ[K] A) (P : Submodule K V) :
+  Nat.card (Exteriors.Minimal.Pairs ξ P j) ≤ Nat.card (Exteriors.Minimal.Cover ξ P j)
+Exteriors.Minimal.pair_lower {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  [Fintype K] [FiniteDimensional K V] {n j : ℕ} (ξ : V [⋀^Fin (n + 2)]→ₗ[K] A) (P : Submodule K V) (hj : 0 < j) :
+  Nat.card (Exteriors.Minimal.Family ξ P j) * Fintype.card K ^ (Module.finrank K ↥P - j) ≤
+    2 * Nat.card (Exteriors.Minimal.Pairs ξ P j)
+Exteriors.Minimal.pairs_ext {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  {n j : ℕ} {ξ : V [⋀^Fin (n + 1)]→ₗ[K] A} {P : Submodule K V} {u v : Exteriors.Minimal.Pairs ξ P j}
+  (hU : ↑u.fst = ↑v.fst) (hφ : ↑↑u.snd = ↑↑v.snd) : u = v
+Exteriors.Minimal.radical_second {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  {n : ℕ} (ξ : V [⋀^Fin (n + 2)]→ₗ[K] A) (P : Submodule K V) {u v : V} (hu : u ∈ Exteriors.Minimal.radical ξ P)
+  (hv : v ∈ P) (t : Fin n → V) (ht : ∀ (i : Fin n), t i ∈ P) : ((ξ.curryLeft v).curryLeft u) t = 0
+Exteriors.Minimal.uniform_codim_zero (d : ℕ) : Exteriors.Minimal.UniformBound d 0 1
+Exteriors.Minimal.uniform_exists (d j : ℕ) : ∃ (C : ℕ), 0 < C ∧ Exteriors.Minimal.UniformBound d j C
+Exteriors.Minimal.uniform_one (j : ℕ) : Exteriors.Minimal.UniformBound 1 j 1
+Exteriors.Minimal.uniform_zero (j : ℕ) : Exteriors.Minimal.UniformBound 0 j 1
+Exteriors.Minimal.vanishes_mono {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  {d : ℕ} {ξ : V [⋀^Fin d]→ₗ[K] A} {P U : Submodule K V} (h : U ≤ P) (hp : Exteriors.Minimal.Vanishes ξ P) :
+  Exteriors.Minimal.Vanishes ξ U
+Exteriors.Minimal.vanishes_one_iff {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  (ξ : V [⋀^Fin 1]→ₗ[K] A) (U : Submodule K V) : Exteriors.Minimal.Vanishes ξ U ↔ U ≤ ξ.curryLeft.ker
+Exteriors.Minimal.vanishes_sup_line {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  {n : ℕ} (ξ : V [⋀^Fin (n + 2)]→ₗ[K] A) {P U : Submodule K V} (hUP : U ≤ P) (hUR : U ≤ Exteriors.Minimal.radical ξ P)
+  {v : V} (hv : v ∈ P) : Exteriors.Minimal.Vanishes ξ (U ⊔ K ∙ v)
+Exteriors.Minimal.vanishes_zero_iff {K V A : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
+  (ξ : V [⋀^Fin 0]→ₗ[K] A) (U : Submodule K V) : Exteriors.Minimal.Vanishes ξ U ↔ ξ = 0
+Exteriors.amplify_apply {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+  (B : ↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E) (x y : Exteriors.Rows K E d D) :
+  ((Exteriors.amplify B) x) y = Exteriors.sumPair B x y
+Exteriors.amplify_flip {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+  (B : ↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E) :
+  (Exteriors.amplify B).flip = Exteriors.amplify B.flip
+Exteriors.amplify_flip_rank {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ} [FiniteDimensional K E]
+  (B : ↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E)
+  (hB : ∀ (e : E), e ≠ 0 → ∃ (x : ↥(Exteriors.Block K E d)) (y : ↥(Exteriors.Block K E d)), ((B x) y) e ≠ 0) (e : E)
+  (he : e ≠ 0) : D ≤ Module.finrank K ↥(Exteriors.scalarForm (Exteriors.amplify B).flip e).range
+Exteriors.amplify_rank {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ} [FiniteDimensional K E]
+  (B : ↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E)
+  (hB : ∀ (e : E), e ≠ 0 → ∃ (x : ↥(Exteriors.Block K E d)) (y : ↥(Exteriors.Block K E d)), ((B x) y) e ≠ 0) (e : E)
+  (he : e ≠ 0) : D ≤ Module.finrank K ↥(Exteriors.scalarForm (Exteriors.amplify B) e).range
+Exteriors.amplify_rank_of_ne_zero {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ} [FiniteDimensional K E]
+  (B : ↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E) (e : E)
+  (x y : ↥(Exteriors.Block K E d)) (hxy : ((B x) y) e ≠ 0) :
+  D ≤ Module.finrank K ↥(Exteriors.scalarForm (Exteriors.amplify B) e).range
+Exteriors.amplify_single_single {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+  (B : ↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E) (i j : Fin D)
+  (x y : ↥(Exteriors.Block K E d)) :
+  ((Exteriors.amplify B) (Pi.single i x)) (Pi.single j y) = if i = j then (B x) y else 0
+Exteriors.amplify_vanish {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+  (B : ↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E)
+  (hB :
+    ∀ (U : Submodule K E),
+      ∀ e ∈ U, ∀ x ∈ Exteriors.part d U, ∀ (y : ↥(Exteriors.Block K E d)), ((B x) y) e = 0 ∧ ((B y) x) e = 0)
+  (U : Submodule K E) (e : E) (he : e ∈ U) (x : Exteriors.Rows K E d D) (hx : x ∈ Exteriors.fibre d D U)
+  (y : Exteriors.Rows K E d D) : (((Exteriors.amplify B) x) y) e = 0 ∧ (((Exteriors.amplify B) y) x) e = 0
+Exteriors.coordinateTest_apply {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+  (η : Module.Dual K (Exteriors.Rows K E d D)) (v : Fin d → Module.Dual K E) (i : Fin D) :
+  (Exteriors.coordinateTest η) v i = η (Pi.single i ((exteriorPower.ιMulti K d) v))
+Exteriors.coordinateTest_kills_iff {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+  (η : Module.Dual K (Exteriors.Rows K E d D)) (U : Submodule K E) :
+  Exteriors.fibre d D U ≤ LinearMap.ker η ↔ Exteriors.Kills (Exteriors.coordinateTest η) U
+Exteriors.coordinateTest_nonzero {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+  (η : Module.Dual K (Exteriors.Rows K E d D)) (hη : η ≠ 0) : ¬Exteriors.Kills (Exteriors.coordinateTest η) ⊥
+Exteriors.coordinate_test_of_ne_zero {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+  (η : Module.Dual K (Exteriors.Rows K E d D)) (hη : η ≠ 0) :
+  ∃ (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] (Fin D → K)),
+    ¬Exteriors.Kills ξ ⊥ ∧ ∀ (U : Submodule K E), Exteriors.fibre d D U ≤ LinearMap.ker η ↔ Exteriors.Kills ξ U
+Exteriors.exteriors_amplify {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ} [FiniteDimensional K E]
+  (B : ↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E)
+  (hkill :
+    ∀ (U : Submodule K E),
+      ∀ e ∈ U, ∀ x ∈ Exteriors.part d U, ∀ (y : ↥(Exteriors.Block K E d)), ((B x) y) e = 0 ∧ ((B y) x) e = 0)
+  (hB : ∀ (e : E), e ≠ 0 → ∃ (x : ↥(Exteriors.Block K E d)) (y : ↥(Exteriors.Block K E d)), ((B x) y) e ≠ 0) :
+  ∃ (C : Exteriors.Rows K E d D →ₗ[K] Exteriors.Rows K E d D →ₗ[K] Module.Dual K E),
+    (∀ (x y : Exteriors.Rows K E d D), (C x) y = Exteriors.sumPair B x y) ∧
+      (∀ (U : Submodule K E),
+          ∀ e ∈ U, ∀ x ∈ Exteriors.fibre d D U, ∀ (y : Exteriors.Rows K E d D), ((C x) y) e = 0 ∧ ((C y) x) e = 0) ∧
+        ∀ (e : E),
+          e ≠ 0 →
+            D ≤ Module.finrank K ↥(Exteriors.scalarForm C e).range ∧
+              D ≤ Module.finrank K ↥(Exteriors.scalarForm C.flip e).range
+Exteriors.exteriors_pair {K E : Type} [Field K] [AddCommGroup E] [Module K E] [FiniteDimensional K E] {d : ℕ}
+  (hd : 1 ≤ d) (hm : Module.finrank K E + 1 = 2 * d) :
+  ∃ (B : ↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E),
+    (∀ (U : Submodule K E),
+        ∀ e ∈ U, ∀ x ∈ Exteriors.part d U, ∀ (y : ↥(Exteriors.Block K E d)), ((B x) y) e = 0 ∧ ((B y) x) e = 0) ∧
+      ∀ (e : E), e ≠ 0 → ∃ (x : ↥(Exteriors.Block K E d)) (y : ↥(Exteriors.Block K E d)), ((B x) y) e ≠ 0
+Exteriors.exteriors_symmetric {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d : ℕ} [FiniteDimensional K E]
+  (B : ↥(Exteriors.Block K E d) →ₗ[K] ↥(Exteriors.Block K E d) →ₗ[K] Module.Dual K E)
+  (hkill :
+    ∀ (U : Submodule K E),
+      ∀ e ∈ U, ∀ x ∈ Exteriors.part d U, ∀ (y : ↥(Exteriors.Block K E d)), ((B x) y) e = 0 ∧ ((B y) x) e = 0)
+  (hB : ∀ (e : E), e ≠ 0 → ∃ (x : ↥(Exteriors.Block K E d)) (y : ↥(Exteriors.Block K E d)), ((B x) y) e ≠ 0) (D : ℕ) :
+  ∃ (D' : ℕ) (C : Exteriors.Rows K E d D' →ₗ[K] Exteriors.Rows K E d D' →ₗ[K] Module.Dual K E),
+    (∀ (x y : Exteriors.Rows K E d D'), (C x) y = (C y) x) ∧
+      (∀ (U : Submodule K E), ∀ e ∈ U, ∀ x ∈ Exteriors.fibre d D' U, ∀ (y : Exteriors.Rows K E d D'), ((C x) y) e = 0) ∧
+        ∀ (e : E), e ≠ 0 → D ≤ Module.finrank K ↥(Exteriors.scalarForm C e).range
+Exteriors.fibre_bot {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ} : Exteriors.fibre d D ⊥ = ⊤
+Exteriors.firstKillToMax_injective {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A]
+  [FiniteDimensional K E] {d j : ℕ} (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) (H : Submodule K E) :
+  Function.Injective (Exteriors.firstKillToMax ξ H)
+Exteriors.firstKill_maxZero {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A]
+  [FiniteDimensional K E] {d : ℕ} {ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A} {H J : Submodule K E}
+  (h : Exteriors.FirstKill ξ H J) : Exteriors.Minimal.MaxZero ξ H.dualAnnihilator J.dualAnnihilator
+Exteriors.kills_iff_vanishes {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A]
+  {d : ℕ} (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) (U : Submodule K E) :
+  Exteriors.Kills ξ U ↔ Exteriors.Minimal.Vanishes ξ U.dualAnnihilator
+Exteriors.part_bot {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d : ℕ} : Exteriors.part d ⊥ = ⊤
+Exteriors.scalarForm_apply {K E : Type} [Field K] [AddCommGroup E] [Module K E] {M : Type} [AddCommGroup M] [Module K M]
+  (C : M →ₗ[K] M →ₗ[K] Module.Dual K E) (e : E) (x y : M) : ((Exteriors.scalarForm C e) x) y = ((C x) y) e
+Exteriors.scalarForm_flip {K E : Type} [Field K] [AddCommGroup E] [Module K E] {M : Type} [AddCommGroup M] [Module K M]
+  (C : M →ₗ[K] M →ₗ[K] Module.Dual K E) (e : E) : Exteriors.scalarForm C.flip e = (Exteriors.scalarForm C e).flip
+Exteriors.symmetrize_apply {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+  (C : Exteriors.Rows K E d D →ₗ[K] Exteriors.Rows K E d D →ₗ[K] Module.Dual K E) (x y : Exteriors.Rows K E d (D + D)) :
+  ((Exteriors.symmetrize C) x) y =
+    (C (Exteriors.leftRows✝ x)) (Exteriors.rightRows✝ y) + (C (Exteriors.leftRows✝ y)) (Exteriors.rightRows✝ x)
+Exteriors.symmetrize_rank {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ} [FiniteDimensional K E]
+  (C : Exteriors.Rows K E d D →ₗ[K] Exteriors.Rows K E d D →ₗ[K] Module.Dual K E) (e : E) :
+  Module.finrank K ↥(Exteriors.scalarForm C e).range ≤
+    Module.finrank K ↥(Exteriors.scalarForm (Exteriors.symmetrize C) e).range
+Exteriors.symmetrize_symmetric {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+  (C : Exteriors.Rows K E d D →ₗ[K] Exteriors.Rows K E d D →ₗ[K] Module.Dual K E) (x y : Exteriors.Rows K E d (D + D)) :
+  ((Exteriors.symmetrize C) x) y = ((Exteriors.symmetrize C) y) x
+Exteriors.symmetrize_vanish {K E : Type} [Field K] [AddCommGroup E] [Module K E] {d D : ℕ}
+  (C : Exteriors.Rows K E d D →ₗ[K] Exteriors.Rows K E d D →ₗ[K] Module.Dual K E)
+  (hC :
+    ∀ (U : Submodule K E),
+      ∀ e ∈ U, ∀ x ∈ Exteriors.fibre d D U, ∀ (y : Exteriors.Rows K E d D), ((C x) y) e = 0 ∧ ((C y) x) e = 0)
+  (U : Submodule K E) (e : E) (he : e ∈ U) (x : Exteriors.Rows K E d (D + D)) (hx : x ∈ Exteriors.fibre d (D + D) U)
+  (y : Exteriors.Rows K E d (D + D)) : (((Exteriors.symmetrize C) x) y) e = 0
+Filters.Pattern.Fragment.recordVertex_injective {c k : ℕ} {P : Filters.Pattern} {V : Type} [Fintype V] [DecidableEq V]
+  {T : BalancedTreePowers.RootedTree V} (F : P.Fragment T c) : Function.Injective F.recordVertex
+Filters.Pattern.appears_bound {Ω : Type} [Fintype Ω] [Nonempty Ω] {b v κ r J L N c k : ℕ} (P : Filters.Pattern)
+  (A : Filters.Law Ω b v κ r J) (hr : P.price ≤ r) (hc : 0 < c) (hN : 0 < N) :
+  (BC.chance fun (x : Filters.Trial Ω L N) => Filters.Pattern.Appears A.R P c k x) ≤
+    (BC.chance fun (x : Filters.Trial Ω L N) => ¬Filters.Safe A.R b r x) +
+      (2 * ↑N) ^ (c * r + k * P.size) * BC.chance fun (w : P.Record c k L Ω) => Filters.Pattern.Hit A.R P b r w
+Filters.Pattern.average_fees {Ω : Type} [Fintype Ω] {b r c k L : ℕ} (P : Filters.Pattern) (R : Ω → Ω → Prop) :
+  (Incidence.average fun (y : P.Family c L Ω) => ∏ x : P.V, Filters.fee R b r (P.roots x) k (P.reads y x)) =
+    ∏ x : P.V,
+      Incidence.average fun (w : Fin (Filters.slots c (P.roots x)) → BC.Word Ω L) => Filters.fee R b r (P.roots x) k w
+Filters.Pattern.clean_of_safe {Ω : Type} [Fintype Ω] {r c k L N : ℕ} (R : Ω → Ω → Prop) (P : Filters.Pattern) (b : ℕ)
+  (hr : P.price ≤ r) {x : Filters.Trial Ω L N} (hs : Filters.Safe R b r x) {f : P.Part c k → Filters.Ind N}
+  (hf : Function.Injective f) : Filters.Pattern.Clean R P b r ((P.split c k L Ω) (x ∘ f)).1
+Filters.Pattern.conditional_hit_bound {Ω : Type} [Fintype Ω] [Nonempty Ω] {b v κ r J c k L : ℕ} (P : Filters.Pattern)
+  (A : Filters.Law Ω b v κ r J) (hr : P.price ≤ r) (y : P.Family c L Ω) :
+  (BC.chance fun (z : P.Copies k L Ω) => Filters.Pattern.Clean A.R P b r y ∧ Filters.Pattern.Trace A.R P y z) ≤
+    (2 * Filters.prob b ^ P.edges.card) ^ (k * L) * ∏ x : P.V, Filters.fee A.R b r (P.roots x) k (P.reads y x)
+Filters.Pattern.fee_nonneg {Ω : Type} [Fintype Ω] [Nonempty Ω] {c L : ℕ} (R : Ω → Ω → Prop) (b r h k : ℕ)
+  (w : Fin (Filters.slots c h) → BC.Word Ω L) : 0 ≤ Filters.fee R b r h k w
+Filters.Pattern.hit_average {Ω : Type} [Fintype Ω] {b v κ r J c k L : ℕ} (P : Filters.Pattern)
+  (A : Filters.Law Ω b v κ r J) :
+  (BC.chance fun (w : P.Record c k L Ω) => Filters.Pattern.Hit A.R P b r w) =
+    Incidence.average fun (y : P.Family c L Ω) =>
+      BC.chance fun (z : P.Copies k L Ω) => Filters.Pattern.Clean A.R P b r y ∧ Filters.Pattern.Trace A.R P y z
+Filters.Pattern.hit_bound {Ω : Type} [Fintype Ω] [Nonempty Ω] {b v κ r J c k L : ℕ} (P : Filters.Pattern)
+  (A : Filters.Law Ω b v κ r J) (hr : P.price ≤ r) (hκ : 0 < κ) (hv : 0 < v) (hc : Fintype.card Ω ≤ c) (hk : k = κ * c)
+  (hL : 0 < L) :
+  (BC.chance fun (w : P.Record c k L Ω) => Filters.Pattern.Hit A.R P b r w) ≤
+    (2 ^ (1 + (v + 1) * P.size) * Filters.prob b ^ P.price) ^ (k * L)
+Filters.Pattern.host_lower {Ω : Type} [Fintype Ω] [Nonempty Ω] {a b v κ c : ℕ} (P : Filters.Pattern)
+  (A : Filters.Law Ω b v κ P.price (Filters.level a b P.price)) (he : Filters.Enough P.size P.price a b v κ)
+  (hb : 0 < b) (hab : b < a) (hκ : 0 < κ) (hv : 0 < v) (hc : Fintype.card Ω ≤ c) {V : Type} [Fintype V] [DecidableEq V]
+  {T : BalancedTreePowers.RootedTree V} (F : P.Fragment T c) :
+  Density.LowerAt (T.treePowerGraph (κ * c)) (2 - 1 / (↑a / ↑b))
+Filters.Pattern.part_card (P : Filters.Pattern) {c k : ℕ} (hc : 0 < c) :
+  Fintype.card (P.Part c k) ≤ c * P.price + k * P.size
+Filters.Pattern.rare_appearance {Ω : Type} [Fintype Ω] [Nonempty Ω] {a b v κ c k L : ℕ} (P : Filters.Pattern)
+  (A : Filters.Law Ω b v κ P.price (Filters.level a b P.price)) (he : Filters.Enough P.size P.price a b v κ)
+  (hb : 0 < b) (hκ : 0 < κ) (hv : 0 < v) (hc : Fintype.card Ω ≤ c) (hk : k = κ * c) (hL : 0 < L) :
+  (BC.chance fun (x : Filters.Trial Ω L (2 ^ (a * L))) => Filters.Pattern.Appears A.R P c k x) ≤ Filters.prob b ^ L / 2
+Filters.Pattern.root_card (P : Filters.Pattern) {c : ℕ} (hc : 0 < c) : Fintype.card (P.Root c) ≤ c * P.price
+Filters.Pattern.roots_le (P : Filters.Pattern) (v : P.V) : P.roots v ≤ P.price
+Filters.Pattern.size_le (P : Filters.Pattern) : P.size ≤ P.price
+Filters.Pattern.size_pos (P : Filters.Pattern) : 0 < P.size
+Filters.Pattern.trace_bound {Ω : Type} [Fintype Ω] {b v κ r J c k L : ℕ} (P : Filters.Pattern)
+  (A : Filters.Law Ω b v κ r J) (hr : P.price ≤ r) (y : P.Family c L Ω) :
+  (BC.chance fun (z : P.Copies k L Ω) => Filters.Pattern.Trace A.R P y z) ≤
+    (2 * Filters.prob b ^ P.edges.card) ^ (k * L) * ∏ x : P.V, Filters.vertexCap A.R b r (P.roots x) (P.reads y x) ^ k
+Filters.Pattern.vertexCap_nonneg {Ω : Type} [Fintype Ω] [Nonempty Ω] {c L : ℕ} (R : Ω → Ω → Prop) (b r h : ℕ)
+  (w : Fin (Filters.slots c h) → BC.Word Ω L) : 0 ≤ Filters.vertexCap R b r h w
+Filters.appears_of_copy {Ω : Type} [Fintype Ω] {b v κ r J c k L N : ℕ} {P : Filters.Pattern} {V : Type} [Fintype V]
+  [DecidableEq V] {T : BalancedTreePowers.RootedTree V} (F : P.Fragment T c) (A : Filters.Law Ω b v κ r J)
+  (x : Filters.Trial Ω L N) (h : BalancedTreePowers.HasCopy (BC.host (Filters.edge A.R x)) (T.treePowerGraph k)) :
+  Filters.Pattern.Appears A.R P c k x
+Filters.capped_common_eq {Ω : Type} [Fintype Ω] {b v κ r J h : ℕ} (A : Filters.Law Ω b v κ r J) (hh : h ≤ r)
+  (w : Fin h → Ω) (hw : Filters.vol (Filters.common A.R w) = Filters.prob b ^ h) :
+  Filters.capped b r (Filters.common A.R w) = Filters.prob b ^ h
+Filters.capped_cone_large {Ω : Type} [Fintype Ω] {b v κ r J : ℕ} (A : Filters.Law Ω b v κ r J) (hr : 0 < r)
+  (B : Finset Ω) (hB : Filters.prob b ^ κ ≤ Filters.vol B) :
+  Filters.capped b r (Filters.cone A.R B) ≤ 2 ^ v * Filters.prob b
+Filters.capped_le_one {Ω : Type} [Fintype Ω] [Nonempty Ω] (b r : ℕ) (S : Finset Ω) : Filters.capped b r S ≤ 1
+Filters.capped_nonneg {Ω : Type} [Fintype Ω] [Nonempty Ω] (b r : ℕ) (S : Finset Ω) : 0 ≤ Filters.capped b r S
+Filters.chance_pi_any {ι α : Type} [Fintype ι] [Fintype α] (F : Fintype (ι → α)) (P : ι → α → Prop) :
+  (BC.chance fun (x : ι → α) => ∀ (i : ι), P i (x i)) = ∏ i : ι, BC.chance (P i)
+Filters.charge_ge (r : ℕ) : r ≤ Filters.charge r
+Filters.charge_pos (r : ℕ) : 0 < Filters.charge r
+Filters.common_moment {Ω : Type} [Fintype Ω] [Nonempty Ω] {b v κ r J h : ℕ} (A : Filters.Law Ω b v κ r J) (hh : h ≤ r) :
+  (Incidence.average fun (w : Fin h → Ω) => Filters.capped b r (Filters.common A.R w) ^ J) ≤
+    2 * Filters.prob b ^ (h * J)
+Filters.cone_moment {Ω : Type} [Fintype Ω] [Nonempty Ω] {b v κ r J c k : ℕ} (A : Filters.Law Ω b v κ r J) (hr : 0 < r)
+  (hv : 1 ≤ v) (hc : Fintype.card Ω ≤ c) (hκ : 0 < κ) (hk : k = κ * c) (hkpos : 0 < k) :
+  (Incidence.average fun (w : Fin c → Ω) => Filters.capped b r (Filters.cone A.R (Finset.image w Finset.univ)) ^ k) ≤
+    (2 ^ (v + 1) * Filters.prob b) ^ k
+Filters.edge_probability {Ω : Type} [Fintype Ω] [Nonempty Ω] {b v κ r J L N : ℕ} (A : Filters.Law Ω b v κ r J)
+  (i j : Fin N) : (BC.chance fun (x : Filters.Trial Ω L N) => Filters.edge A.R x i j) = Filters.prob b ^ L
+Filters.fee_bound {Ω : Type} [Fintype Ω] [Nonempty Ω] {b v κ r J c h k L : ℕ} (A : Filters.Law Ω b v κ r J) (hr : 0 < r)
+  (hv : 1 ≤ v) (hc : Fintype.card Ω ≤ c) (hκ : 0 < κ) (hk : k = κ * c) (hkpos : 0 < k) :
+  (Incidence.average fun (w : Fin (Filters.slots c h) → BC.Word Ω L) => Filters.fee A.R b r h k w) ≤
+    (2 ^ (v + 1) * Filters.prob b ^ Filters.charge h) ^ (k * L)
+Filters.fee_bound_bare {Ω : Type} [Fintype Ω] [Nonempty Ω] {b v κ r J c k L : ℕ} (A : Filters.Law Ω b v κ r J)
+  (hr : 0 < r) (hv : 1 ≤ v) (hc : Fintype.card Ω ≤ c) (hκ : 0 < κ) (hk : k = κ * c) (hkpos : 0 < k) :
+  (Incidence.average fun (w : Fin (Filters.slots c 0) → BC.Word Ω L) => Filters.fee A.R b r 0 k w) ≤
+    (2 ^ (v + 1) * Filters.prob b) ^ (k * L)
+Filters.fee_bound_marked {Ω : Type} [Fintype Ω] [Nonempty Ω] {b r c h k L v : ℕ} (R : Ω → Ω → Prop) (hh : h ≠ 0) :
+  (Incidence.average fun (w : Fin (Filters.slots c h) → BC.Word Ω L) => Filters.fee R b r h k w) ≤
+    (2 ^ (v + 1) * Filters.prob b ^ h) ^ (k * L)
+Filters.law_of_rank {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X] [Fintype K]
+  [Fintype E] [Fintype X] [Fintype (Module.Dual K E)] [FiniteDimensional K E] [FiniteDimensional K X] {b v κ r J : ℕ}
+  (hb : 0 < b) (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) (hsym : ∀ (x y : X), (C x) y = (C y) x)
+  (hp : Incidence.density E = Filters.prob b)
+  (hlarge :
+    ∀ (B : Finset (Incidence.Alphabet K E X)),
+      Filters.prob b ^ κ ≤ Filters.vol B →
+        Filters.vol (Filters.cone (Incidence.Rel K E X C) B) ≤ 2 ^ v * Filters.prob b)
+  (hD :
+    ∀ (e : E),
+      e ≠ 0 → Filters.rankNeed b (Module.finrank K E) r J ≤ Module.finrank K ↥(Exteriors.scalarForm C e).range) :
+  Nonempty (Filters.Law (Incidence.Alphabet K E X) b v κ r J)
+Filters.links_of_host_adj {Ω : Type} {L N : ℕ} (R : Ω → Ω → Prop) (hsym : ∀ (a b : Ω), R a b ↔ R b a)
+  (x : Filters.Trial Ω L N) {a d : Filters.Ind N} (h : (BC.host (Filters.edge R x)).Adj a d) : BC.links R (x a) (x d)
+Filters.minimal_counts : Shadows.MinimalCounts
+Filters.pair_word_probability {Ω : Type} [Fintype Ω] [Nonempty Ω] {b v κ r J L : ℕ} (A : Filters.Law Ω b v κ r J) :
+  (BC.chance fun (z : BC.Word Ω L × BC.Word Ω L) => BC.links A.R z.1 z.2) = Filters.prob b ^ L
+Filters.parameters {s : ℝ} {M r : ℕ} (hM : 0 < M) (hs : 1 < s) (hp : s * ↑M < ↑r) :
+  ∃ (a : ℕ) (b : ℕ) (v : ℕ) (κ : ℕ),
+    0 < b ∧
+      b < a ∧
+        s < ↑a / ↑b ∧
+          0 < v ∧
+            0 < κ ∧
+              Filters.Enough M r a b v κ ∧
+                ∃ (Ω : Type) (f : Fintype Ω) (_ : Nonempty Ω), Nonempty (Filters.Law Ω b v κ r (Filters.level a b r))
+Filters.prob_le (b : ℕ) : Filters.prob b ≤ 1
+Filters.prob_pos (b : ℕ) : 0 < Filters.prob b
+Filters.quarter {U V b L : ℕ} (h : U + b * L + 2 ≤ V) : 2 ^ U / 2 ^ V ≤ Filters.prob b ^ L / 4
+Filters.risk_hit {M r a b v κ c k L : ℕ} (hL : 0 < L) (hc : 0 < c) (hk : k = κ * c) (he : Filters.Enough M r a b v κ) :
+  (2 * ↑(2 ^ (a * L))) ^ (c * r + k * M) * (2 ^ (1 + (v + 1) * M) * Filters.prob b ^ r) ^ (k * L) ≤
+    Filters.prob b ^ L / 4
+Filters.risk_rare {L : ℕ} (a b r : ℕ) (hL : 0 < L) :
+  ↑(r + 1) * (2 * ↑(2 ^ (a * L))) ^ r * (2 ^ L / 2 ^ (Filters.level a b r * L)) ≤ Filters.prob b ^ L / 4
+Filters.scaled {a b r M u m S : ℕ} (hm : 0 < m) (hgap : a * M + 1 ≤ b * r) (hwidth : u * (4 * b * M) ≤ m)
+  (hw : 4 * (1 + 3 * M) ≤ S) : Filters.Enough M r (a * S * m) (b * S * m) (b * S * u + 1) (Filters.copies a b r)
+Filters.select_graph {Ω : Type} [Fintype Ω] [Nonempty Ω] {b v κ r J c k L N n : ℕ} {P : Filters.Pattern} {V : Type}
+  [Fintype V] [DecidableEq V] {T : BalancedTreePowers.RootedTree V} (F : P.Fragment T c) (A : Filters.Law Ω b v κ r J)
+  (hk : 0 < k) (hN : 0 < N) (hn : 2 * N ≤ n)
+  (hc : (BC.chance fun (x : Filters.Trial Ω L N) => Filters.Pattern.Appears A.R P c k x) ≤ Filters.prob b ^ L / 2) :
+  ↑N ^ 2 * (Filters.prob b ^ L / 2) ≤ ↑(BalancedTreePowers.ex n (T.treePowerGraph k))
+Filters.single_word_probability {Ω : Type} [Fintype Ω] {b v κ r J L : ℕ} (A : Filters.Law Ω b v κ r J)
+  (y : BC.Word Ω L) : (BC.chance fun (z : BC.Word Ω L) => BC.links A.R y z) = Filters.prob b ^ L
+Filters.slope_fraction {s : ℝ} {M r : ℕ} (hM : 0 < M) (hs : 1 < s) (hp : s * ↑M < ↑r) :
+  ∃ (a : ℕ) (b : ℕ), 0 < b ∧ b < a ∧ s < ↑a / ↑b ∧ a * M + 1 ≤ b * r
+Filters.support_small {Ω : Type} [Fintype Ω] [Nonempty Ω] {c : ℕ} (a : ℝ) (ha : 0 ≤ a) :
+  (BC.chance fun (w : Fin c → Ω) => Filters.vol (Finset.image w Finset.univ) < a) ≤ 2 ^ Fintype.card Ω * a ^ c
+Filters.unsafe_bound {Ω : Type} [Fintype Ω] [Nonempty Ω] {b v κ r J L N : ℕ} (A : Filters.Law Ω b v κ r J) (_hb : 0 < b)
+  (hJ : 0 < J) (_hL : 0 < L) (hN : 0 < N) :
+  (BC.chance fun (x : Filters.Trial Ω L N) => ¬Filters.Safe A.R b r x) ≤ ↑(r + 1) * (2 * ↑N) ^ r * (2 ^ L / 2 ^ (J * L))
+Filters.vol_le_one {Ω : Type} [Fintype Ω] [Nonempty Ω] (S : Finset Ω) : Filters.vol S ≤ 1
+Filters.vol_nonneg {Ω : Type} [Fintype Ω] [Nonempty Ω] (S : Finset Ω) : 0 ≤ Filters.vol S
+Filters.wordCap_bad {Ω : Type} [Fintype Ω] [Nonempty Ω] {b v κ r J h L : ℕ} (A : Filters.Law Ω b v κ r J) (hh : h ≤ r)
+  (hJ : 0 < J) :
+  (BC.chance fun (w : Fin h → BC.Word Ω L) => ¬Filters.wordCap A.R b r w ≤ (2 * Filters.prob b ^ h) ^ L) ≤
+    2 ^ L / 2 ^ (J * L)
+Filters.wordCap_moment {Ω : Type} [Fintype Ω] [Nonempty Ω] {b v κ r J h L : ℕ} (A : Filters.Law Ω b v κ r J)
+  (hh : h ≤ r) :
+  (Incidence.average fun (w : Fin h → BC.Word Ω L) => Filters.wordCap A.R b r w ^ J) ≤
+    (2 * Filters.prob b ^ (h * J)) ^ L
+FromLeft.Plan.adjacent {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (b : Bool) (a : FromLeft.Arms g c) :
+  P.skeleton.tree.tree.Adj (P.point (FromLeft.Plan.hub b)) (P.point (b, Sum.inr a))
+FromLeft.Plan.at_arm {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (b : Bool) (a : FromLeft.Arms g c) :
+  (∑ w : FromLeft.Position g c,
+      if w ≠ FromLeft.Plan.top ∧ FromLeft.Plan.parent w = (b, Sum.inr a) then P.load w else 0) =
+    0
+FromLeft.Plan.at_hub {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (b : Bool) :
+  (∑ w : FromLeft.Position g c,
+      if w ≠ FromLeft.Plan.top ∧ FromLeft.Plan.parent w = FromLeft.Plan.hub b then P.load w else 0) =
+    ↑(Fintype.card (FromLeft.Arms g c)) * P.δ + if b = true then 0 else P.x
+FromLeft.Plan.decode_leaf {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (b : Bool) (w : Density.Roots 1 g r c) :
+  P.decode (P.leaf b w) = some w
+FromLeft.Plan.interior {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) : P.skeleton.interiorLoads
+FromLeft.Plan.leaf_inj {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (b : Bool) : Function.Injective (P.leaf b)
+FromLeft.Plan.paid {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (v : FromLeft.Position g c) :
+  (((↑(P.base.roots v) + if v = P.base.top then 0 else 1 - P.base.load v) +
+        ∑ w : FromLeft.Position g c, if w ≠ P.base.top ∧ P.base.parent w = v then P.base.load w else 0) +
+      ∑ a : Unit, if FromLeft.Plan.attach a = v then P.finish a else 0) =
+    ρ
+FromLeft.Plan.step {g c : ℕ} (v : FromLeft.Position g c) (h : v ≠ FromLeft.Plan.top) :
+  FromLeft.Plan.depth (FromLeft.Plan.parent v) + 1 = FromLeft.Plan.depth v
+FromLeft.Plan.strict {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (v : FromLeft.Position g c) :
+  0 < P.load v ∧ P.load v < 1
+FromLeft.Plan.vertex_inj {ρ : ℝ} {g r c : ℕ} (P : FromLeft.Plan ρ g r c) (b : Bool) : Function.Injective (P.vertex b)
+FromLeft.below {r : ℕ} {ρ γ : ℝ} {L : Bool} (hr : 2 ≤ r) (hu : ρ < ↑r) (h : γ ∈ Density.spectrum ρ L) : γ < 2 - 1 / ↑r
+FromLeft.chain_exists {ρ t : ℝ} {p b : ℕ} (hρ : 1 < ρ) (hb : 0 < b) (hpb : p.Coprime b) (he : ↑b * ρ = ↑p)
+  (ht : Density.Grid b t) (hl : 0 < t) (hu : t < 1) :
+  ∃ (P : Density.Chain ρ 0 t), ∀ (i : Fin P.len), 0 < P.load (↑i + 1) ∧ P.load (↑i + 1) < 1
+FromLeft.leaves {ρ : ℝ} {I : Type} [Fintype I] [DecidableEq I] (S : Density.Skeleton ρ I) (hρ : 1 < ρ) :
+  Density.LeafRooted S.tree
+FromLeft.plans (g r c : ℕ) (hr : 0 < r) :
+  ∃ (ε : ℝ),
+    0 < ε ∧ ∀ (ρ : ℝ), Density.RationalDensity ρ → ↑r + 1 - ε < ρ → ρ < ↑r + 1 → Nonempty (FromLeft.Plan ρ g r c)
+FromLeft.uniform {r : ℕ} {B : ℝ} (hr : 2 ≤ r) (hB : B < 2 - 1 / ↑r) :
+  ∃ (ε : ℝ) (γ : ℝ),
+    0 < ε ∧
+      B < γ ∧
+        ∃ (k₀ : ℕ),
+          0 < k₀ ∧
+            ∀ (ρ : ℝ),
+              Density.RationalDensity ρ →
+                ↑r - ε < ρ →
+                  ρ < ↑r →
+                    ∃ (V : Type) (x : Fintype V) (x_1 : DecidableEq V) (T : BalancedTreePowers.RootedTree V),
+                      BC.StrictlyBalanced T ∧
+                        T.density = ρ ∧ Density.LeafRooted T ∧ ∀ k ≥ k₀, Density.LowerAt (T.treePowerGraph k) γ
+Incidence.average_add {α : Type} [Fintype α] (f g : α → ℝ) :
+  (Incidence.average fun (x : α) => f x + g x) = Incidence.average f + Incidence.average g
+Incidence.average_cauchy {α : Type} [Fintype α] (f g : α → ℝ) :
+  (Incidence.average fun (x : α) => f x * g x) ^ 2 ≤
+    (Incidence.average fun (x : α) => f x ^ 2) * Incidence.average fun (x : α) => g x ^ 2
+Incidence.average_columns {ι κ α : Type} [Fintype ι] [Fintype κ] [Fintype α] [DecidableEq ι] [DecidableEq κ]
+  (f : κ → (ι → α) → ℝ) :
+  (Incidence.average fun (x : ι → κ → α) => ∏ j : κ, f j fun (i : ι) => x i j) = ∏ j : κ, Incidence.average (f j)
+Incidence.average_comm {α β : Type} [Fintype α] [Fintype β] (f : α → β → ℝ) :
+  (Incidence.average fun (x : α) => Incidence.average (f x)) =
+    Incidence.average fun (y : β) => Incidence.average fun (x : α) => f x y
+Incidence.average_const {α : Type} [Fintype α] [Nonempty α] (c : ℝ) : (Incidence.average fun (x : α) => c) = c
+Incidence.average_const_mul {α : Type} [Fintype α] (f : α → ℝ) (c : ℝ) :
+  (Incidence.average fun (x : α) => c * f x) = c * Incidence.average f
+Incidence.average_equiv {α β : Type} [Fintype α] [Fintype β] (e : α ≃ β) (f : β → ℝ) :
+  (Incidence.average fun (x : α) => f (e x)) = Incidence.average f
+Incidence.average_flag {α : Type} [Fintype α] (P : α → Prop) [DecidablePred P] :
+  (Incidence.average fun (x : α) => if P x then 1 else 0) = Incidence.uniformProb P
+Incidence.average_le_add_prob {α : Type} [Fintype α] [Nonempty α] (f : α → ℝ) (P : α → Prop) (a : ℝ) (ha : 0 ≤ a)
+  (h1 : ∀ (x : α), f x ≤ 1) (hg : ∀ (x : α), ¬P x → f x ≤ a) : Incidence.average f ≤ a + Incidence.uniformProb P
+Incidence.average_mono {α : Type} [Fintype α] {f g : α → ℝ} (h : ∀ (x : α), f x ≤ g x) :
+  Incidence.average f ≤ Incidence.average g
+Incidence.average_mul_average {α β : Type} [Fintype α] [Fintype β] (f : α → ℝ) (g : β → ℝ) :
+  Incidence.average f * Incidence.average g =
+    Incidence.average fun (x : α) => Incidence.average fun (y : β) => f x * g y
+Incidence.average_mul_const {α : Type} [Fintype α] (f : α → ℝ) (c : ℝ) :
+  (Incidence.average fun (x : α) => f x * c) = Incidence.average f * c
+Incidence.average_nonneg {α : Type} [Fintype α] {f : α → ℝ} (hf : ∀ (x : α), 0 ≤ f x) : 0 ≤ Incidence.average f
+Incidence.average_pi_prod {ι : Type} [Fintype ι] [DecidableEq ι] {α : ι → Type} [(i : ι) → Fintype (α i)]
+  (f : (i : ι) → α i → ℝ) :
+  (Incidence.average fun (x : (i : ι) → α i) => ∏ i : ι, f i (x i)) = ∏ i : ι, Incidence.average (f i)
+Incidence.average_prod {α β : Type} [Fintype α] [Fintype β] (f : α × β → ℝ) :
+  Incidence.average f = Incidence.average fun (x : α) => Incidence.average fun (y : β) => f (x, y)
+Incidence.average_square_expand {α β : Type} [Fintype α] [Fintype β] (f : α → β → ℝ) :
+  (Incidence.average fun (y : β) => (Incidence.average fun (x : α) => f x y) ^ 2) =
+    Incidence.average fun (x : α) => Incidence.average fun (z : α) => Incidence.average fun (y : β) => f x y * f z y
+Incidence.average_sub {α : Type} [Fintype α] (f g : α → ℝ) :
+  (Incidence.average fun (x : α) => f x - g x) = Incidence.average f - Incidence.average g
+Incidence.average_zero {α : Type} [Fintype α] : (Incidence.average fun (x : α) => 0) = 0
+Incidence.commonDensity_of_surjective {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X]
+  [Module K X] {h : ℕ} [Fintype K] [Fintype E] [Fintype X] [Fintype (Module.Dual K E)]
+  (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) (w : Fin h → Incidence.Alphabet K E X)
+  (hw : Function.Surjective ⇑(Incidence.rootLinear C w)) : Incidence.commonDensity K E X C w = Incidence.density E ^ h
+Incidence.commonDensity_one {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X]
+  [Fintype K] [Fintype E] [Fintype X] [Fintype (Module.Dual K E)] (C : X →ₗ[K] X →ₗ[K] Module.Dual K E)
+  (w : Fin 1 → Incidence.Alphabet K E X) : Incidence.commonDensity K E X C w = Incidence.density E
+Incidence.cut_mixing {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X] [Fintype K]
+  [Fintype E] [Fintype X] [Fintype (Module.Dual K E)] [FiniteDimensional K E] [FiniteDimensional K X]
+  (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) {D : ℕ}
+  (hD : ∀ (e : E), e ≠ 0 → D ≤ Module.finrank K ↥(Exteriors.scalarForm C e).range)
+  (A B : Finset (Incidence.Alphabet K E X)) :
+  |(Incidence.uniformProb fun (z : Incidence.Alphabet K E X × Incidence.Alphabet K E X) =>
+            z.1 ∈ A ∧ z.2 ∈ B ∧ Incidence.Rel K E X C z.1 z.2) -
+          (Incidence.density E * Incidence.uniformProb fun (x : Incidence.Alphabet K E X) => x ∈ A) *
+            Incidence.uniformProb fun (y : Incidence.Alphabet K E X) => y ∈ B| ^
+      2 ≤
+    ↑(Fintype.card K) ^ (2 * Module.finrank K E) / ↑(Fintype.card K) ^ D
+Incidence.linear_fibre_prob {K V W : Type} [Field K] [Fintype K] [AddCommGroup V] [Module K V] [Fintype V]
+  [AddCommGroup W] [Module K W] (L : V →ₗ[K] W) (v : V) :
+  (Incidence.uniformProb fun (x : V) => L x = L v) = 1 / ↑(Fintype.card ↥L.range)
+Incidence.linear_fibre_prob_le_rank {K V W : Type} [Field K] [Fintype K] [AddCommGroup V] [Module K V] [Fintype V]
+  [AddCommGroup W] [Module K W] (L : V →ₗ[K] W) {D : ℕ} (hD : D ≤ Module.finrank K ↥L.range) (w : W) :
+  (Incidence.uniformProb fun (x : V) => L x = w) ≤ 1 / ↑(Fintype.card K) ^ D
+Incidence.linear_fibre_prob_of_surjective {K V W : Type} [Field K] [Fintype K] [AddCommGroup V] [Module K V] [Fintype V]
+  [AddCommGroup W] [Module K W] [Fintype W] (L : V →ₗ[K] W) (hL : Function.Surjective ⇑L) (w : W) :
+  (Incidence.uniformProb fun (x : V) => L x = w) = 1 / ↑(Fintype.card W)
+Incidence.marked_list_regularity {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X]
+  {h : ℕ} [Fintype K] [Fintype E] [Fintype X] [Fintype (Module.Dual K E)] [FiniteDimensional K E]
+  [FiniteDimensional K X] (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) {D : ℕ}
+  (hD : ∀ (e : E), e ≠ 0 → D ≤ Module.finrank K ↥(Exteriors.scalarForm C e).range) :
+  (Incidence.uniformProb fun (w : Fin h → Incidence.Alphabet K E X) =>
+      Incidence.commonDensity K E X C w ≠ Incidence.density E ^ h) ≤
+    ↑(Fintype.card K) ^ (Module.finrank K E * h) / ↑(Fintype.card K) ^ D
+Incidence.placements_bound {Ω V : Type} [Fintype Ω] [Nonempty Ω] [Fintype V] (R : Ω → Ω → Prop) (S : V → Finset Ω)
+  (e : Finset (V × V)) (hloop : ∀ ab ∈ e, ab.1 ≠ ab.2) (hrev : ∀ ab ∈ e, (ab.2, ab.1) ∉ e) (p δ : ℝ) (hp : 0 ≤ p)
+  (hp1 : p ≤ 1) (hδ : 0 ≤ δ)
+  (hd :
+    ∀ (A B : Finset Ω),
+      |(Incidence.uniformProb fun (z : Ω × Ω) => z.1 ∈ A ∧ z.2 ∈ B ∧ R z.1 z.2) -
+            p * (↑A.card / ↑(Fintype.card Ω)) * (↑B.card / ↑(Fintype.card Ω))| ≤
+        δ) :
+  Incidence.uniformProb (Incidence.placements R S e) ≤
+    p ^ e.card * ∏ i : V, ↑(S i).card / ↑(Fintype.card Ω) + ↑e.card * δ
+Incidence.placements_bound_capped {Ω V : Type} [Fintype Ω] [Nonempty Ω] [Fintype V] (R : Ω → Ω → Prop)
+  (S : V → Finset Ω) (e : Finset (V × V)) (hloop : ∀ ab ∈ e, ab.1 ≠ ab.2) (hrev : ∀ ab ∈ e, (ab.2, ab.1) ∉ e)
+  (p δ a : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) (hδ : 0 ≤ δ)
+  (hd :
+    ∀ (A B : Finset Ω),
+      |(Incidence.uniformProb fun (z : Ω × Ω) => z.1 ∈ A ∧ z.2 ∈ B ∧ R z.1 z.2) -
+            p * (↑A.card / ↑(Fintype.card Ω)) * (↑B.card / ↑(Fintype.card Ω))| ≤
+        δ)
+  (ha : 0 ≤ a) (herr : ↑e.card * δ ≤ p ^ e.card * a ^ Fintype.card V) :
+  Incidence.uniformProb (Incidence.placements R S e) ≤ 2 * p ^ e.card * ∏ i : V, max (↑(S i).card / ↑(Fintype.card Ω)) a
+Incidence.placements_insert_le {Ω V : Type} [Fintype Ω] [Nonempty Ω] [Fintype V] (R : Ω → Ω → Prop) (S : V → Finset Ω)
+  (e : Finset (V × V)) (a b : V) (hab : a ≠ b) (h1 : (a, b) ∉ e) (h2 : (b, a) ∉ e) (p δ : ℝ)
+  (hd :
+    ∀ (A B : Finset Ω),
+      |(Incidence.uniformProb fun (z : Ω × Ω) => z.1 ∈ A ∧ z.2 ∈ B ∧ R z.1 z.2) -
+            p * (↑A.card / ↑(Fintype.card Ω)) * (↑B.card / ↑(Fintype.card Ω))| ≤
+        δ) :
+  Incidence.uniformProb (Incidence.placements R S (insert (a, b) e)) ≤
+    p * Incidence.uniformProb (Incidence.placements R S e) + δ
+Incidence.rank_failure_bound {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X]
+  {h : ℕ} [Fintype K] [Fintype E] [Fintype X] [Fintype (Module.Dual K E)] [FiniteDimensional K E]
+  [FiniteDimensional K X] (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) {D : ℕ}
+  (hD : ∀ (e : E), e ≠ 0 → D ≤ Module.finrank K ↥(Exteriors.scalarForm C e).range) :
+  (Incidence.uniformProb fun (w : Fin h → Incidence.Alphabet K E X) =>
+      ¬Function.Surjective ⇑(Incidence.rootLinear C w)) ≤
+    ↑(Fintype.card K) ^ (Module.finrank K E * h) / ↑(Fintype.card K) ^ D
+Incidence.relation_cut_bound {α β : Type} [Fintype α] [Fintype β] [Nonempty β] (R : α → β → Prop) (p : ℝ)
+  (hrow : ∀ (x : α), Incidence.uniformProb (R x) = p) (A : Finset α) (B : Finset β) :
+  |(Incidence.uniformProb fun (z : α × β) => z.1 ∈ A ∧ z.2 ∈ B ∧ R z.1 z.2) -
+          (p * Incidence.uniformProb fun (x : α) => x ∈ A) * Incidence.uniformProb fun (y : β) => y ∈ B| ^
+      2 ≤
+    Incidence.uniformProb fun (z : α × α) => Incidence.pairDensity R z.1 z.2 ≠ p ^ 2
+Incidence.rootLinear_apply {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X] {h : ℕ}
+  (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) (w : Fin h → Incidence.Alphabet K E X) (z : Incidence.Alphabet K E X)
+  (i : Fin h) : (Incidence.rootLinear C w) z i = z.2 - (C (w i).1) z.1
+Incidence.rootWitness_apply {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X] {h : ℕ}
+  (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) (η : Module.Dual K (Fin h → Module.Dual K E))
+  (w : Fin h → Incidence.Alphabet K E X) (x : X) :
+  ((Incidence.rootWitness C η) w) x = η fun (i : Fin h) => (C (w i).1) x
+Incidence.uniformProb_eq_average {α : Type} [Fintype α] (P : α → Prop) :
+  Incidence.uniformProb P = Incidence.average fun (x : α) => if P x then 1 else 0
+Incidence.uniformProb_equiv {α β : Type} [Fintype α] [Fintype β] (e : α ≃ β) (P : β → Prop) :
+  (Incidence.uniformProb fun (x : α) => P (e x)) = Incidence.uniformProb P
+Incidence.uniformProb_exists_le {α ι : Type} [Fintype α] [Fintype ι] (P : ι → α → Prop) :
+  (Incidence.uniformProb fun (x : α) => ∃ (i : ι), P i x) ≤ ∑ i : ι, Incidence.uniformProb (P i)
+Incidence.uniformProb_exists_le_const {α ι : Type} [Fintype α] [Fintype ι] (P : ι → α → Prop) (δ : ℝ)
+  (h : ∀ (i : ι), Incidence.uniformProb (P i) ≤ δ) :
+  (Incidence.uniformProb fun (x : α) => ∃ (i : ι), P i x) ≤ ↑(Fintype.card ι) * δ
+Incidence.uniformProb_false {α : Type} [Fintype α] : (Incidence.uniformProb fun (x : α) => False) = 0
+Incidence.uniformProb_gt_le {α : Type} [Fintype α] (f : α → ℝ) (a : ℝ) (ha : 0 < a) (hf : ∀ (x : α), 0 ≤ f x) :
+  (Incidence.uniformProb fun (x : α) => a < f x) ≤ Incidence.average f / a
+Incidence.uniformProb_le_one {α : Type} [Fintype α] [Nonempty α] (P : α → Prop) : Incidence.uniformProb P ≤ 1
+Incidence.uniformProb_mem {α : Type} [Fintype α] (A : Finset α) :
+  (Incidence.uniformProb fun (x : α) => x ∈ A) = ↑A.card / ↑(Fintype.card α)
+Incidence.uniformProb_mono {α : Type} [Fintype α] {P Q : α → Prop} (h : ∀ (x : α), P x → Q x) :
+  Incidence.uniformProb P ≤ Incidence.uniformProb Q
+Incidence.uniformProb_nonneg {α : Type} [Fintype α] (P : α → Prop) : 0 ≤ Incidence.uniformProb P
+Incidence.uniformProb_pi_mem {ι α : Type} [Fintype ι] [DecidableEq ι] [Fintype α] (S : ι → Finset α) :
+  (Incidence.uniformProb fun (x : ι → α) => ∀ (i : ι), x i ∈ S i) = ∏ i : ι, ↑(S i).card / ↑(Fintype.card α)
+Incidence.uniformProb_prod {α β : Type} [Fintype α] [Fintype β] (P : α × β → Prop) :
+  Incidence.uniformProb P = Incidence.average fun (x : α) => Incidence.uniformProb fun (y : β) => P (x, y)
+Incidence.uniformProb_true {α : Type} [Fintype α] [Nonempty α] : (Incidence.uniformProb fun (x : α) => True) = 1
+Incidence.uniformProb_vertex_sets {Ω V : Type} [Fintype Ω] [Fintype V] (S : V → Finset Ω) :
+  (Incidence.uniformProb fun (z : V → Ω) => ∀ (i : V), z i ∈ S i) = ∏ i : V, ↑(S i).card / ↑(Fintype.card Ω)
+Shadows.annSet_scalar_sum {K X : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X]
+  (W : Submodule K X) (v : X) :
+  ∑ η ∈ Shadows.annSet W, ((↑(Fintype.card K) * if η v = 0 then 1 else 0) - 1) =
+    (↑(Fintype.card K) - 1) * ↑(Nat.card ↥W.dualAnnihilator) * if v ∈ W then 1 else 0
+Shadows.ann_card_eq_ratio {K X : Type} [Field K] [AddCommGroup X] [Module K X] [Fintype X] (W : Submodule K X) :
+  ↑(Nat.card ↥W.dualAnnihilator) = ↑(Fintype.card X) / ↑(Nat.card ↥W)
+Shadows.ann_card_pow {K E : Type} [Field K] [Fintype K] [AddCommGroup E] [Module K E] [Fintype E] (H : Submodule K E) :
+  Nat.card ↥H.dualAnnihilator = Fintype.card K ^ (Module.finrank K E - Module.finrank K ↥H)
+Shadows.ann_scalar_sum {K X : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X] (W : Submodule K X)
+  (v : X) :
+  ∑ η : ↥W.dualAnnihilator, ((↑(Fintype.card K) * if ↑η v = 0 then 1 else 0) - 1) =
+    (↑(Fintype.card K) - 1) * ↑(Nat.card ↥W.dualAnnihilator) * if v ∈ W then 1 else 0
+Shadows.annihilator_iff {K X : Type} [Field K] [AddCommGroup X] [Module K X] (W : Submodule K X) (η : Module.Dual K X) :
+  η ∈ W.dualAnnihilator ↔ W ≤ LinearMap.ker η
+Shadows.annihilator_separates {K X : Type} [Field K] [AddCommGroup X] [Module K X] (W : Submodule K X) {v : X}
+  (hv : v ∉ W) : ∃ (η : ↥W.dualAnnihilator), ↑η v ≠ 0
+Shadows.blockCov_abs {α β : Type} [Fintype α] [Fintype β] (π : α → β) (f g : α → ℝ) :
+  |Shadows.blockCov π f g| ≤ (Shadows.blockCov π f f + Shadows.blockCov π g g) / 2
+Shadows.blockCov_diag_add {α β : Type} [Fintype α] [Fintype β] (π : α → β) (f g : α → ℝ) :
+  (Shadows.blockCov π (fun (x : α) => f x + g x) fun (x : α) => f x + g x) =
+    Shadows.blockCov π f f + 2 * Shadows.blockCov π f g + Shadows.blockCov π g g
+Shadows.blockCov_diag_sub {α β : Type} [Fintype α] [Fintype β] (π : α → β) (f g : α → ℝ) :
+  (Shadows.blockCov π (fun (x : α) => f x - g x) fun (x : α) => f x - g x) =
+    Shadows.blockCov π f f - 2 * Shadows.blockCov π f g + Shadows.blockCov π g g
+Shadows.blockCov_kernel {α β : Type} [Fintype α] [Fintype β] (π : α → β) (f g : α → ℝ) :
+  Shadows.blockCov π f g =
+    (↑(Fintype.card β) * Shadows.mean fun (x : α) => Shadows.mean fun (y : α) => if π x = π y then f x * g y else 0) -
+      Shadows.mean f * Shadows.mean g
+Shadows.blockCov_mean {α β : Type} [Fintype α] [Fintype β] (π : α → β) (f g : α → ℝ) :
+  Shadows.blockCov π f g =
+    Shadows.mean fun (x : α) =>
+      Shadows.mean fun (y : α) => f x * g y * ((↑(Fintype.card β) * if π x = π y then 1 else 0) - 1)
+Shadows.blockCov_nonneg {α β : Type} [Fintype α] [Fintype β] (π : α → β) (f : α → ℝ) : 0 ≤ Shadows.blockCov π f f
+Shadows.blockCov_symm {α β : Type} [Fintype α] [Fintype β] (π : α → β) (f g : α → ℝ) :
+  Shadows.blockCov π f g = Shadows.blockCov π g f
+Shadows.blockCov_zero {K X : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X] (f g : X → ℝ) :
+  Shadows.blockCov (⇑0) f g = (↑(Fintype.card K) - 1) * Shadows.mean f * Shadows.mean g
+Shadows.card_annihilator {K X : Type} [Field K] [AddCommGroup X] [Module K X] [Fintype X] (W : Submodule K X) :
+  ↑(Nat.card ↥W.dualAnnihilator) * ↑(Nat.card ↥W) = ↑(Fintype.card X)
+Shadows.card_field_sub_one_pos {K : Type} [Field K] [Fintype K] : 0 < ↑(Fintype.card K) - 1
+Shadows.card_kernel {K X : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X] (η : Module.Dual K X)
+  (hη : η ≠ 0) : ↑(Nat.card ↥(LinearMap.ker η)) * ↑(Fintype.card K) = ↑(Fintype.card X)
+Shadows.certify (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [Fintype E] [FiniteDimensional K E]
+  {m d u κ t l C : ℕ} (hm : Module.finrank K E = m) (hl : 0 < l) (ht : t + l ≤ m) (hC : 0 < C)
+  (hq : Shadows.rankCost t l C ≤ Fintype.card K)
+  (hc : ∀ (D : ℕ) (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] (Fin D → K)), Shadows.MinBudget ξ (t + l) C)
+  (hi : m * (κ + 2) + 1 ≤ u * t)
+  (hg : ∀ (j : ℕ), l ≤ j → (d + 3 * (t + l) ^ 2 + 1) * j + (m * (κ + 2) + 1) ≤ (m - (t + l)) * j) :
+  Shadows.Certified K E d u κ
+Shadows.coeff_bot {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+  (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) [Fintype E] (h : ¬Exteriors.Kills ξ ⊥) : Shadows.coeff ξ ⊥ = 0
+Shadows.coeff_bound {K E : Type} [Field K] [AddCommGroup E] [Module K E] [FiniteDimensional K E] {L : ℕ} [Fintype K]
+  [Fintype E] {A : Type} [AddCommGroup A] [Module K A] {d : ℕ} (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) {j : ℕ}
+  (hj : j ≤ L) (U : Submodule K E) (hU : Module.finrank K ↥U ≤ j) :
+  |Shadows.coeff ξ U| ≤ ↑(Fintype.card K) ^ ((L ^ 2 + 1) * j)
+Shadows.coeff_eq {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+  (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) [Fintype E] (J : Submodule K E) :
+  Shadows.coeff ξ J = Shadows.indKill ξ J - ∑ V ∈ Shadows.below J, Shadows.coeff ξ V
+Shadows.coeff_sum {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+  (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) [Fintype E] (J : Submodule K E) :
+  ∑ V ∈ Shadows.upto J, Shadows.coeff ξ V = Shadows.indKill ξ J
+Shadows.colour_fibre_card {K E : Type} [Field K] [Fintype K] [AddCommGroup E] [Module K E] [Fintype E]
+  (H : Submodule K E) (S : Finset (Module.Dual K E)) (hS : ∀ a ∈ S, ∀ b ∈ S, a - b ∈ H.dualAnnihilator) :
+  S.card ≤ Nat.card ↥H.dualAnnihilator
+Shadows.colour_mass_bound {K E X : Type} [Field K] [Fintype K] [AddCommGroup E] [Module K E] [Fintype E]
+  [AddCommGroup X] [Fintype X] (A : Finset (X × Module.Dual K E)) (H : X → Submodule K E) (Bad : X → Prop) (u : ℕ)
+  (hbad : Shadows.uniformMeasure (Finset.filter Bad Finset.univ) ≤ 1 / ↑(Nat.card E))
+  (hgood : ∀ (y : X), ¬Bad y → Module.finrank K E - Module.finrank K ↥(H y) ≤ u)
+  (hdiff : ∀ (y : X), ∀ a ∈ Shadows.colourFibre A y, ∀ b ∈ Shadows.colourFibre A y, a - b ∈ (H y).dualAnnihilator) :
+  Shadows.uniformMeasure A ≤ 2 * ↑(Fintype.card K) ^ u * (1 / ↑(Nat.card E))
+Shadows.commonCompatible_colour {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X]
+  (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) (a b : Incidence.Alphabet K E X) (hab : Shadows.commonCompatible C a b) (e : E)
+  (hzero : ∀ (z : X), ((C (a.1 - b.1)) z) e = 0) : a.2 e = b.2 e
+Shadows.compatible_colour_bound {K E X : Type} [Field K] [Fintype K] [AddCommGroup E] [Module K E] [Fintype E]
+  [AddCommGroup X] [Module K X] [Fintype X] (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) (W : Submodule K E → Submodule K X)
+  (w : Submodule K E → ℝ) (hw : ∑ U : Submodule K E, w U = 1) {δ : ℝ} (hδ : 0 ≤ δ)
+  (hcoef : ∀ (η : Module.Dual K X), η ≠ 0 → |∑ U : Submodule K E with W U ≤ LinearMap.ker η, w U| ≤ δ)
+  (hrad : ∀ (U : Submodule K E), ∀ e ∈ U, ∀ x ∈ W U, ∀ (y : X), ((C x) y) e = 0) (u K0 : ℕ)
+  (hmass :
+    ∀ (H : Submodule K E), u ≤ Module.finrank K E - Module.finrank K ↥H → ∑ U : Submodule K E with U ≤ H, |w U| ≤ δ)
+  (hsmall : δ ≤ (1 / ↑(Nat.card E)) ^ (K0 + 2)) (B : Finset (Incidence.Alphabet K E X))
+  (hB : (1 / ↑(Nat.card E)) ^ K0 ≤ Shadows.uniformMeasure B) :
+  Shadows.uniformMeasure (Shadows.allCompatible C B) ≤ 2 * ↑(Fintype.card K) ^ u * (1 / ↑(Nat.card E))
+Shadows.compatible_colour_difference {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X]
+  [Module K X] (C : X →ₗ[K] X →ₗ[K] Module.Dual K E) (W : Submodule K E → Submodule K X)
+  (hrad : ∀ (U : Submodule K E), ∀ e ∈ U, ∀ x ∈ W U, ∀ (y : X), ((C x) y) e = 0) (B : Finset (Incidence.Alphabet K E X))
+  (y : X) (c d : Module.Dual K E) (hc : ∀ a ∈ B, Shadows.commonCompatible C a (y, c))
+  (hd : ∀ a ∈ B, Shadows.commonCompatible C a (y, d)) :
+  c - d ∈ (Shadows.hitSpan W (Finset.image Prod.fst B) y).dualAnnihilator
+Shadows.containing_card_eq (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
+  {k : ℕ} (J J' : Submodule K E) (h : Module.finrank K ↥J = Module.finrank K ↥J') :
+  Nat.card (Shadows.Containing K E k J) = Nat.card (Shadows.Containing K E k J')
+Shadows.containment_probability (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
+  (k : ℕ) (hk : k ≤ Module.finrank K E) (J : Submodule K E) :
+  ↑{U ∈ Shadows.level K E k | J ≤ U}.card / ↑(Shadows.level K E k).card =
+    (∏ i ∈ Finset.range (Module.finrank K ↥J), (↑(Fintype.card K) ^ k - ↑(Fintype.card K) ^ i)) /
+      ∏ i ∈ Finset.range (Module.finrank K ↥J), (↑(Fintype.card K) ^ Module.finrank K E - ↑(Fintype.card K) ^ i)
+Shadows.cost_ge {t l C : ℕ} (hc : 0 < C) : Shadows.normCost t l ≤ Shadows.rankCost t l C
+Shadows.covariance_budget {K X : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X] (f g : X → ℝ)
+  (hf : (Shadows.mean fun (x : X) => f x ^ 2) ≤ 1) (hg : (Shadows.mean fun (x : X) => g x ^ 2) ≤ 1) :
+  ∑ η ∈ Shadows.nonzeroDual, |Shadows.blockCov (⇑η) f g| ≤ ↑(Fintype.card K) - 1
+Shadows.covariance_sum {K X : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X] (f g : X → ℝ) :
+  ∑ η ∈ Shadows.nonzeroDual, Shadows.blockCov (⇑η) f g =
+    (↑(Fintype.card K) - 1) * ((Shadows.mean fun (x : X) => f x * g x) - Shadows.mean f * Shadows.mean g)
+Shadows.divisor_bound {q u v : ℕ} (hq : 2 ≤ q) (huv : u ≠ v) :
+  |Polynomial.eval 1 (Lagrange.basisDivisor (↑q ^ u) (↑q ^ v))| ≤ 2
+Shadows.dual_card_eq {K E : Type} [Field K] [Fintype K] [AddCommGroup E] [Module K E] [Fintype E] :
+  Nat.card (Module.Dual K E) = Nat.card E
+Shadows.evalAnn_ne_zero {K X : Type} [Field K] [AddCommGroup X] [Module K X] (W : Submodule K X) {v : X} (hv : v ∉ W) :
+  Shadows.evalAnn W v ≠ 0
+Shadows.exists_weights (t l : ℕ) (hl : 0 < l) :
+  ∃ (C : ℕ),
+    0 < C ∧
+      ∀ (q : ℕ),
+        2 ≤ q →
+          ∃ (w : ℕ → ℝ),
+            (∀ k ∈ Finset.range l, |w k| ≤ ↑C) ∧
+              ∑ k ∈ Finset.range l, w k = 1 ∧
+                ∀ (j : ℕ), 0 < j → j < l → ∑ k ∈ Finset.range l, w k * ∏ i ∈ Finset.range j, (↑q ^ (t + k) - ↑q ^ i) = 0
+Shadows.fiberSum_add {α β : Type} [Fintype α] (π : α → β) (f g : α → ℝ) (b : β) :
+  Shadows.fiberSum π (fun (x : α) => f x + g x) b = Shadows.fiberSum π f b + Shadows.fiberSum π g b
+Shadows.fiberSum_kernel {α β : Type} [Fintype α] [Fintype β] (π : α → β) (f g : α → ℝ) :
+  ∑ b : β, Shadows.fiberSum π f b * Shadows.fiberSum π g b = ∑ x : α, ∑ y : α, if π x = π y then f x * g y else 0
+Shadows.fiberSum_sub {α β : Type} [Fintype α] (π : α → β) (f g : α → ℝ) (b : β) :
+  Shadows.fiberSum π (fun (x : α) => f x - g x) b = Shadows.fiberSum π f b - Shadows.fiberSum π g b
+Shadows.frameSpan_finrank (K E : Type) [Field K] [AddCommGroup E] [Module K E] {j : ℕ} (v : Shadows.Frame K E j) :
+  Module.finrank K ↥(Shadows.frameSpan K E v) = j
+Shadows.frame_card (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [FiniteDimensional K E] {j : ℕ}
+  (hj : j ≤ Module.finrank K E) :
+  Nat.card (Shadows.Frame K E j) = ∏ i : Fin j, (Fintype.card K ^ Module.finrank K E - Fintype.card K ^ ↑i)
+Shadows.frame_card_real (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [FiniteDimensional K E] {j : ℕ}
+  (hj : j ≤ Module.finrank K E) :
+  ↑(Nat.card (Shadows.Frame K E j)) =
+    ∏ i ∈ Finset.range j, (↑(Fintype.card K) ^ Module.finrank K E - ↑(Fintype.card K) ^ i)
+Shadows.frame_in_card_real (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
+  {j : ℕ} (U : Submodule K E) (hj : j ≤ Module.finrank K ↥U) :
+  ↑(Nat.card { v : Shadows.Frame K E j // Shadows.frameSpan K E v ≤ U }) =
+    ∏ i ∈ Finset.range j, (↑(Fintype.card K) ^ Module.finrank K ↥U - ↑(Fintype.card K) ^ i)
+Shadows.hitSpan_le {K E X : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup X] [Module K X]
+  (W : Submodule K E → Submodule K X) (F : Finset X) (y : X) (U : Submodule K E) (z : X) (hz : z ∈ W U)
+  (hf : y + z ∈ F) : U ≤ Shadows.hitSpan W F y
+Shadows.inside_probability (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
+  (k : ℕ) (hk : k ≤ Module.finrank K E) (H : Submodule K E) (hH : k ≤ Module.finrank K ↥H) :
+  ↑{U ∈ Shadows.level K E k | U ≤ H}.card / ↑(Shadows.level K E k).card =
+    (∏ i ∈ Finset.range k, (↑(Fintype.card K) ^ Module.finrank K ↥H - ↑(Fintype.card K) ^ i)) /
+      ∏ i ∈ Finset.range k, (↑(Fintype.card K) ^ Module.finrank K E - ↑(Fintype.card K) ^ i)
+Shadows.inside_probability_le (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
+  (k : ℕ) (hk : k ≤ Module.finrank K E) (H : Submodule K E) :
+  ↑{U ∈ Shadows.level K E k | U ≤ H}.card / ↑(Shadows.level K E k).card ≤
+    2 ^ k / ↑(Fintype.card K) ^ ((Module.finrank K E - Module.finrank K ↥H) * k)
+Shadows.invert_eq {P : Type} [PartialOrder P] [Fintype P] (f : P → ℝ) (x : P) :
+  Shadows.invert f x = f x - ∑ y ∈ Shadows.below x, Shadows.invert f y
+Shadows.kill_le {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+  (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) {J U : Submodule K E} (h : Exteriors.Kills ξ J) (hJU : J ≤ U) :
+  Exteriors.Kills ξ U
+Shadows.level_bound {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [Fintype E] [AddCommGroup A] [Module K A]
+  {d : ℕ} (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) (w : Submodule K E → ℝ) [FiniteDimensional K E] [Fintype K]
+  {j L C m T : ℕ} {W : ℝ} (hC : 0 < C) (hc : Shadows.MinBudget ξ L C) (hW : 0 ≤ W) (hj : j ≤ L)
+  (hw : ∀ (J : Submodule K E), Module.finrank K ↥J = j → |Shadows.above w J| ≤ W / ↑(Fintype.card K) ^ ((m - L) * j))
+  (hg : (d + 3 * L ^ 2 + 1) * j + T ≤ (m - L) * j) :
+  |∑ J ∈ Shadows.spans ξ ⊥ j, Shadows.coeff ξ J * Shadows.above w J| ≤ ↑((L + 1) * C) ^ L * W / ↑(Fintype.card K) ^ T
+Shadows.level_nonempty (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [FiniteDimensional K E] {k : ℕ}
+  (hk : k ≤ Module.finrank K E) : (Shadows.level K E k).Nonempty
+Shadows.mass_abs_sum_filter_le (K E : Type) [Field K] [Fintype K] [Fintype E] [AddCommGroup E] [Module K E]
+  [FiniteDimensional K E] (t l : ℕ) (P : Submodule K E → Prop) :
+  ∑ U : Submodule K E with P U, |Shadows.mass K E t l U| ≤
+    ∑ i ∈ Finset.range l,
+      |Shadows.weight (Fintype.card K) t l i| *
+        (↑(Finset.filter P (Shadows.level K E (t + i))).card / ↑(Shadows.level K E (t + i)).card)
+Shadows.mass_contains_abs_le (K E : Type) [Field K] [Fintype K] [Fintype E] [AddCommGroup E] [Module K E]
+  [FiniteDimensional K E] (t l : ℕ) (ht : t + l ≤ Module.finrank K E) (J : Submodule K E) :
+  |∑ U : Submodule K E with J ≤ U, Shadows.mass K E t l U| ≤
+    ↑l * 2 ^ l * 2 ^ (t + l) / ↑(Fintype.card K) ^ ((Module.finrank K E - (t + l)) * Module.finrank K ↥J)
+Shadows.mass_contains_zero_high (K E : Type) [Field K] [Fintype K] [Fintype E] [AddCommGroup E] [Module K E]
+  [FiniteDimensional K E] (t l : ℕ) (J : Submodule K E) (hj : t + l ≤ Module.finrank K ↥J) :
+  ∑ U : Submodule K E with J ≤ U, Shadows.mass K E t l U = 0
+Shadows.mass_contains_zero_low (K E : Type) [Field K] [Fintype K] [Fintype E] [AddCommGroup E] [Module K E]
+  [FiniteDimensional K E] (t l : ℕ) (ht : t + l ≤ Module.finrank K E) (J : Submodule K E) (hj : 0 < Module.finrank K ↥J)
+  (hjl : Module.finrank K ↥J < l) : ∑ U : Submodule K E with J ≤ U, Shadows.mass K E t l U = 0
+Shadows.mass_inside_abs_le (K E : Type) [Field K] [Fintype K] [Fintype E] [AddCommGroup E] [Module K E]
+  [FiniteDimensional K E] (t l : ℕ) (ht : t + l ≤ Module.finrank K E) (H : Submodule K E) :
+  ∑ U : Submodule K E with U ≤ H, |Shadows.mass K E t l U| ≤
+    ↑l * 2 ^ l * 2 ^ (t + l) / ↑(Fintype.card K) ^ ((Module.finrank K E - Module.finrank K ↥H) * t)
+Shadows.mass_sum (K E : Type) [Field K] [Fintype K] [Fintype E] [AddCommGroup E] [Module K E] [FiniteDimensional K E]
+  (t l : ℕ) (hl : 0 < l) (ht : t + l ≤ Module.finrank K E) : ∑ U : Submodule K E, Shadows.mass K E t l U = 1
+Shadows.mass_sum_abs_le (K E : Type) [Field K] [Fintype K] [Fintype E] [AddCommGroup E] [Module K E]
+  [FiniteDimensional K E] (t l : ℕ) (ht : t + l ≤ Module.finrank K E) :
+  ∑ U : Submodule K E, |Shadows.mass K E t l U| ≤ ↑l * 2 ^ l
+Shadows.mass_sum_filter (K E : Type) [Field K] [Fintype K] [Fintype E] [AddCommGroup E] [Module K E]
+  [FiniteDimensional K E] (t l : ℕ) (P : Submodule K E → Prop) :
+  ∑ U : Submodule K E with P U, Shadows.mass K E t l U =
+    ∑ i ∈ Finset.range l,
+      Shadows.weight (Fintype.card K) t l i *
+        (↑(Finset.filter P (Shadows.level K E (t + i))).card / ↑(Shadows.level K E (t + i)).card)
+Shadows.mean_abs {α : Type} [Fintype α] (f : α → ℝ) : |Shadows.mean f| ≤ Shadows.mean fun (x : α) => |f x|
+Shadows.mean_add {α : Type} [Fintype α] (f g : α → ℝ) :
+  (Shadows.mean fun (x : α) => f x + g x) = Shadows.mean f + Shadows.mean g
+Shadows.mean_const {α : Type} [Fintype α] [Nonempty α] (c : ℝ) : (Shadows.mean fun (x : α) => c) = c
+Shadows.mean_const_mul {α : Type} [Fintype α] (f : α → ℝ) (c : ℝ) :
+  (Shadows.mean fun (x : α) => c * f x) = c * Shadows.mean f
+Shadows.mean_div {α : Type} [Fintype α] (f : α → ℝ) (c : ℝ) : (Shadows.mean fun (x : α) => f x / c) = Shadows.mean f / c
+Shadows.mean_equiv {α β : Type} [Fintype α] [Fintype β] (e : α ≃ β) (f : β → ℝ) :
+  (Shadows.mean fun (x : α) => f (e x)) = Shadows.mean f
+Shadows.mean_mono {α : Type} [Fintype α] {f g : α → ℝ} (h : ∀ (x : α), f x ≤ g x) : Shadows.mean f ≤ Shadows.mean g
+Shadows.mean_mul_const {α : Type} [Fintype α] (f : α → ℝ) (c : ℝ) :
+  (Shadows.mean fun (x : α) => f x * c) = Shadows.mean f * c
+Shadows.mean_nonneg {α : Type} [Fintype α] {f : α → ℝ} (hf : ∀ (x : α), 0 ≤ f x) : 0 ≤ Shadows.mean f
+Shadows.mean_oneOn {α : Type} [Fintype α] (F : Finset α) : Shadows.mean (Shadows.oneOn F) = Shadows.uniformMeasure F
+Shadows.mean_product {α β : Type} [Fintype α] [Fintype β] (f : α → ℝ) (g : β → ℝ) :
+  (Shadows.mean fun (x : α) => Shadows.mean fun (y : β) => f x * g y) = Shadows.mean f * Shadows.mean g
+Shadows.mean_square_oneOn {α : Type} [Fintype α] [Nonempty α] (F : Finset α) :
+  (Shadows.mean fun (x : α) => Shadows.oneOn F x ^ 2) ≤ 1
+Shadows.mean_sub {α : Type} [Fintype α] (f g : α → ℝ) :
+  (Shadows.mean fun (x : α) => f x - g x) = Shadows.mean f - Shadows.mean g
+Shadows.mean_sum {α : Type} [Fintype α] {ι : Type} (s : Finset ι) (f : ι → α → ℝ) :
+  (Shadows.mean fun (x : α) => ∑ i ∈ s, f i x) = ∑ i ∈ s, Shadows.mean (f i)
+Shadows.mean_swap {α β : Type} [Fintype α] [Fintype β] (f : α → β → ℝ) :
+  (Shadows.mean fun (x : α) => Shadows.mean fun (y : β) => f x y) =
+    Shadows.mean fun (y : β) => Shadows.mean fun (x : α) => f x y
+Shadows.measure_fibres {K E : Type} [Field K] [Fintype K] [AddCommGroup E] [Module K E] [Fintype E] {X : Type}
+  [Fintype X] (A : Finset (X × Module.Dual K E)) :
+  Shadows.uniformMeasure A = Shadows.mean fun (x : X) => Shadows.uniformMeasure (Shadows.colourFibre A x)
+Shadows.measure_project {K E : Type} [Field K] [Fintype K] [AddCommGroup E] [Module K E] [Fintype E] {X : Type}
+  [Fintype X] (A : Finset (X × Module.Dual K E)) :
+  Shadows.uniformMeasure A ≤ Shadows.uniformMeasure (Finset.image Prod.fst A)
+Shadows.mem_below {P : Type} [PartialOrder P] [Fintype P] {x y : P} : y ∈ Shadows.below x ↔ y < x
+Shadows.mem_level (K E : Type) [Field K] [Fintype K] [AddCommGroup E] [Module K E] [FiniteDimensional K E] (k : ℕ)
+  (U : Submodule K E) : U ∈ Shadows.level K E k ↔ Module.finrank K ↥U = k
+Shadows.mem_upto {P : Type} [PartialOrder P] [Fintype P] {x y : P} : y ∈ Shadows.upto x ↔ y ≤ x
+Shadows.min_inside {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+  (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) [Fintype E] {J : Submodule K E} (hk : Exteriors.Kills ξ J) :
+  ∃ M ≤ J, Exteriors.FirstKill ξ ⊥ M
+Shadows.nodes_injective {q : ℕ} (hq : 2 ≤ q) (t : ℕ) : Function.Injective fun (i : ℕ) => ↑q ^ (t + i)
+Shadows.probability_as_translate {K X : Type} [Field K] [AddCommGroup X] [Module K X] [Fintype X] (U : Submodule K X)
+  (B F : Finset X) :
+  Shadows.subspaceProbability U B F = Shadows.mean fun (y : X) => Shadows.oneOn B y * Shadows.translateProb U F y
+Shadows.product_mean {X : Type} [Fintype X] {Y : Type} [Fintype Y] (f : X × Y → ℝ) :
+  Shadows.mean f = Shadows.mean fun (x : X) => Shadows.mean fun (y : Y) => f (x, y)
+Shadows.projection_product {K E X : Type} [Field K] [Fintype K] [AddCommGroup E] [Module K E] [Fintype E]
+  [AddCommGroup X] [Module K X] [Fintype X] (W : Submodule K E → Submodule K X) (w : Submodule K E → ℝ)
+  (hw : ∑ U : Submodule K E, w U = 1) {δ : ℝ} (hδ : 0 ≤ δ)
+  (hcoef : ∀ (η : Module.Dual K X), η ≠ 0 → |∑ U : Submodule K E with W U ≤ LinearMap.ker η, w U| ≤ δ) (F : Finset X)
+  (H : X → Submodule K E) (Bad : X → Prop) (hhit : ∀ (y : X) (U : Submodule K E), ∀ z ∈ W U, y + z ∈ F → U ≤ H y)
+  (hbad : ∀ (y : X), Bad y → ∑ U : Submodule K E with U ≤ H y, |w U| ≤ δ) :
+  Shadows.uniformMeasure (Finset.filter Bad Finset.univ) * Shadows.uniformMeasure F ≤ 2 * δ
+Shadows.projection_small {K E X : Type} [Field K] [Fintype K] [AddCommGroup E] [Module K E] [Fintype E] [AddCommGroup X]
+  [Module K X] [Fintype X] (W : Submodule K E → Submodule K X) (w : Submodule K E → ℝ)
+  (hw : ∑ U : Submodule K E, w U = 1) {δ p : ℝ} (hδ : 0 ≤ δ)
+  (hcoef : ∀ (η : Module.Dual K X), η ≠ 0 → |∑ U : Submodule K E with W U ≤ LinearMap.ker η, w U| ≤ δ) (F : Finset X)
+  (H : X → Submodule K E) (Bad : X → Prop) (hhit : ∀ (y : X) (U : Submodule K E), ∀ z ∈ W U, y + z ∈ F → U ≤ H y)
+  (hbad : ∀ (y : X), Bad y → ∑ U : Submodule K E with U ≤ H y, |w U| ≤ δ) (K0 : ℕ) (hp : 0 < p) (hph : p ≤ 1 / 2)
+  (hd : δ ≤ p ^ (K0 + 2)) (hF : p ^ K0 ≤ Shadows.uniformMeasure F) :
+  Shadows.uniformMeasure (Finset.filter Bad Finset.univ) ≤ p
+Shadows.separated_powers {q u v : ℕ} (hq : 2 ≤ q) (huv : u < v) : 2 * ↑q ^ u ≤ ↑q ^ v
+Shadows.signed_mixing_functions {K X I : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X]
+  [Fintype I] (W : I → Submodule K X) (w : I → ℝ) (hw : ∑ i : I, w i = 1) {δ : ℝ} (hδ : 0 ≤ δ)
+  (hcoef : ∀ (η : Module.Dual K X), η ≠ 0 → |Shadows.weightSpectrum W w η| ≤ δ) (f g : X → ℝ)
+  (hf : (Shadows.mean fun (x : X) => f x ^ 2) ≤ 1) (hg : (Shadows.mean fun (x : X) => g x ^ 2) ≤ 1) :
+  |∑ i : I, w i * Shadows.subspaceBilinear (W i) f g - Shadows.mean f * Shadows.mean g| ≤ δ
+Shadows.signed_subspace_mixing {K X I : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X]
+  [Fintype I] (W : I → Submodule K X) (w : I → ℝ) (hw : ∑ i : I, w i = 1) {δ : ℝ} (hδ : 0 ≤ δ)
+  (hcoef : ∀ (η : Module.Dual K X), η ≠ 0 → |∑ i : I with W i ≤ LinearMap.ker η, w i| ≤ δ) (F G : Finset X) :
+  |∑ i : I, w i * Shadows.subspaceProbability (W i) F G - Shadows.uniformMeasure F * Shadows.uniformMeasure G| ≤ δ
+Shadows.signed_subspace_mixing_uniform {K X I : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X]
+  [Fintype I] (W : I → Submodule K X) (w : I → ℝ) (hw : ∑ i : I, w i = 1) {δ : ℝ} (hδ : 0 ≤ δ)
+  (hcoef : ∀ (η : Module.Dual K X), η ≠ 0 → |∑ i : I with W i ≤ LinearMap.ker η, w i| ≤ δ) (F G : Finset X) :
+  |∑ i : I,
+          w i *
+            ((∑ x : X, ∑ z : ↥(W i), if x ∈ F ∧ x + ↑z ∈ G then 1 else 0) / (↑(Fintype.card X) * ↑(Nat.card ↥(W i)))) -
+        ↑F.card / ↑(Fintype.card X) * (↑G.card / ↑(Fintype.card X))| ≤
+    δ
+Shadows.spanned_of_ne {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+  (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) [Fintype E] (J : Submodule K E) (hne : Shadows.coeff ξ J ≠ 0) :
+  Shadows.Spanned ξ J
+Shadows.spans_bound {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+  (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) [Fintype E] [FiniteDimensional K E] [Fintype K] {L C t : ℕ} (hC : 0 < C)
+  (hc : Shadows.MinBudget ξ L C) (S : Submodule K E) (hL : Module.finrank K ↥S + t ≤ L) :
+  (Shadows.spans ξ S t).card ≤ ((L + 1) * C) ^ t * Fintype.card K ^ ((d + 2 * L ^ 2) * t)
+Shadows.spans_cover {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+  (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) [Fintype E] [FiniteDimensional K E] (S : Submodule K E) {t : ℕ} (ht : 0 < t) :
+  Shadows.spans ξ S t ⊆
+    (Shadows.upto S).biUnion fun (D : Submodule K E) =>
+      (Finset.Icc 1 t).biUnion fun (l : ℕ) =>
+        (Shadows.summands ξ S D l).biUnion fun (M : Submodule K E) => Shadows.spans ξ (S ⊔ M) (t - l)
+Shadows.spans_zero {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+  (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) [Fintype E] [FiniteDimensional K E] (S : Submodule K E) :
+  (Shadows.spans ξ S 0).card ≤ 1
+Shadows.spectral_tail {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [Fintype E] [AddCommGroup A] [Module K A]
+  {d : ℕ} (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) (w : Submodule K E → ℝ) [FiniteDimensional K E] [Fintype K]
+  {l L C m T : ℕ} {W : ℝ} (hx : ¬Exteriors.Kills ξ ⊥) (hC : 0 < C) (hc : Shadows.MinBudget ξ L C) (hW : 0 ≤ W)
+  (hw : ∀ (J : Submodule K E), Module.finrank K ↥J ≠ 0 → Module.finrank K ↥J ∉ Finset.Icc l L → Shadows.above w J = 0)
+  (hb : ∀ (J : Submodule K E), |Shadows.above w J| ≤ W / ↑(Fintype.card K) ^ ((m - L) * Module.finrank K ↥J))
+  (hg : ∀ (j : ℕ), l ≤ j → (d + 3 * L ^ 2 + 1) * j + T ≤ (m - L) * j) :
+  |∑ U : Submodule K E with Exteriors.Kills ξ U, w U| ≤ ↑(L + 1) * ↑((L + 1) * C) ^ L * W / ↑(Fintype.card K) ^ T
+Shadows.spectrum_swap {K X I : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X] [Fintype I]
+  (W : I → Submodule K X) (w : I → ℝ) (c : Module.Dual K X → ℝ) :
+  ∑ i : I, w i * ∑ η ∈ Shadows.annSet (W i), c η = ∑ η : Module.Dual K X, Shadows.weightSpectrum W w η * c η
+Shadows.spectrum_zero {K X I : Type} [Field K] [AddCommGroup X] [Module K X] [Fintype I] (W : I → Submodule K X)
+  (w : I → ℝ) : Shadows.weightSpectrum W w 0 = ∑ i : I, w i
+Shadows.subspaceBilinear_bot {K X : Type} [Field K] [AddCommGroup X] [Module K X] [Fintype X] (f g : X → ℝ) :
+  Shadows.subspaceBilinear ⊥ f g = Shadows.mean fun (x : X) => f x * g x
+Shadows.subspaceBilinear_eq_uniform {K X : Type} [Field K] [AddCommGroup X] [Module K X] [Fintype X] (W : Submodule K X)
+  (f g : X → ℝ) :
+  Shadows.subspaceBilinear W f g = Shadows.mean fun (x : X) => (f x * ∑ z : ↥W, g (x + ↑z)) / ↑(Nat.card ↥W)
+Shadows.subspaceProbability_eq_uniform {K X : Type} [Field K] [AddCommGroup X] [Module K X] [Fintype X]
+  (W : Submodule K X) (F G : Finset X) :
+  Shadows.subspaceProbability W F G =
+    (∑ x : X, ∑ z : ↥W, if x ∈ F ∧ x + ↑z ∈ G then 1 else 0) / (↑(Fintype.card X) * ↑(Nat.card ↥W))
+Shadows.subspace_decomposition {K X : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X]
+  (W : Submodule K X) (f g : X → ℝ) :
+  ∑ η ∈ Shadows.annSet W, Shadows.blockCov (⇑η) f g = (↑(Fintype.card K) - 1) * Shadows.subspaceBilinear W f g
+Shadows.sum_coset {K X : Type} [Field K] [AddCommGroup X] [Module K X] [Fintype X] (W : Submodule K X) (x : X)
+  (g : X → ℝ) : ∑ z : ↥W, g (x + ↑z) = ∑ y : X, if y - x ∈ W then g y else 0
+Shadows.sum_exchange {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [Fintype E] [AddCommGroup A] [Module K A]
+  {d : ℕ} (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) (w : Submodule K E → ℝ) :
+  ∑ U : Submodule K E with Exteriors.Kills ξ U, w U = ∑ J : Submodule K E, Shadows.coeff ξ J * Shadows.above w J
+Shadows.sum_fiberSum {α β : Type} [Fintype α] [Fintype β] (π : α → β) (f : α → ℝ) :
+  ∑ b : β, Shadows.fiberSum π f b = ∑ x : α, f x
+Shadows.sum_indicator_card {α : Type} [Fintype α] (P : α → Prop) [Fintype { x : α // P x }] :
+  (∑ x : α, if P x then 1 else 0) = ↑(Nat.card { x : α // P x })
+Shadows.sum_invert {P : Type} [PartialOrder P] [Fintype P] (f : P → ℝ) (x : P) :
+  ∑ y ∈ Shadows.upto x, Shadows.invert f y = f x
+Shadows.sum_levels {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [Fintype E] [AddCommGroup A] [Module K A]
+  {d : ℕ} (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) (w : Submodule K E → ℝ) [FiniteDimensional K E] {l L : ℕ}
+  (hx : ¬Exteriors.Kills ξ ⊥)
+  (hw : ∀ (J : Submodule K E), Module.finrank K ↥J ≠ 0 → Module.finrank K ↥J ∉ Finset.Icc l L → Shadows.above w J = 0) :
+  ∑ U : Submodule K E with Exteriors.Kills ξ U, w U =
+    ∑ j ∈ Finset.Icc l L, ∑ J ∈ Shadows.spans ξ ⊥ j, Shadows.coeff ξ J * Shadows.above w J
+Shadows.sum_subtype_ite {α : Type} [Fintype α] (P : α → Prop) [Fintype { x : α // P x }] (f : α → ℝ) :
+  (∑ x : α, if P x then f x else 0) = ∑ x : { x : α // P x }, f ↑x
+Shadows.summands_card {K E A : Type} [Field K] [AddCommGroup E] [Module K E] [AddCommGroup A] [Module K A] {d : ℕ}
+  (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] A) [Fintype E] [Fintype K] {C L l : ℕ} (hc : Shadows.MinBudget ξ L C)
+  (S D : Submodule K E) (hl : l ≤ L) : (Shadows.summands ξ S D l).card ≤ C * Fintype.card K ^ (d * l + l ^ 2)
+Shadows.translateProb_range {K X : Type} [Field K] [AddCommGroup X] [Module K X] [Fintype X] (U : Submodule K X)
+  (F : Finset X) (y : X) : 0 ≤ Shadows.translateProb U F y ∧ Shadows.translateProb U F y ≤ 1
+Shadows.uniformMeasure_le_one {Y : Type} [Fintype Y] [Nonempty Y] (A : Finset Y) : Shadows.uniformMeasure A ≤ 1
+Shadows.uniformMeasure_nonneg {Y : Type} [Fintype Y] (A : Finset Y) : 0 ≤ Shadows.uniformMeasure A
+Shadows.uniform_budget (hc : Shadows.MinimalCounts) (d L : ℕ) :
+  ∃ (C : ℕ),
+    0 < C ∧
+      ∀ (K E : Type) [inst : Field K] [inst_1 : Fintype K] [inst_2 : AddCommGroup E] [inst_3 : Module K E]
+        [FiniteDimensional K E] (D : ℕ) (ξ : Module.Dual K E [⋀^Fin d]→ₗ[K] (Fin D → K)), Shadows.MinBudget ξ L C
+Shadows.upto_card_le {K E : Type} [Field K] [AddCommGroup E] [Module K E] [FiniteDimensional K E] {L : ℕ} [Fintype K]
+  [Fintype E] (U : Submodule K E) (hr : Module.finrank K ↥U ≤ L) : (Shadows.upto U).card ≤ Fintype.card K ^ L ^ 2
+Shadows.weight_bound {q : ℕ} (hq : 2 ≤ q) (t l k : ℕ) : |Shadows.weight q t l k| ≤ 2 ^ l
+Shadows.weight_cancel {q : ℕ} (hq : 2 ≤ q) (t l : ℕ) {j : ℕ} (hj : 0 < j) (hjl : j < l) :
+  ∑ k ∈ Finset.range l, Shadows.weight q t l k * ∏ i ∈ Finset.range j, (↑q ^ (t + k) - ↑q ^ i) = 0
+Shadows.weight_sum {q : ℕ} (hq : 2 ≤ q) (t l : ℕ) (hl : 0 < l) : ∑ k ∈ Finset.range l, Shadows.weight q t l k = 1
+Shadows.weight_sum_abs {q : ℕ} (hq : 2 ≤ q) (t l : ℕ) : ∑ k ∈ Finset.range l, |Shadows.weight q t l k| ≤ ↑l * 2 ^ l
+Shadows.weighted_decomposition {K X I : Type} [Field K] [Fintype K] [AddCommGroup X] [Module K X] [Fintype X]
+  [Fintype I] (W : I → Submodule K X) (w : I → ℝ) (hw : ∑ i : I, w i = 1) (f g : X → ℝ) :
+  (↑(Fintype.card K) - 1) * (∑ i : I, w i * Shadows.subspaceBilinear (W i) f g - Shadows.mean f * Shadows.mean g) =
+    ∑ η ∈ Shadows.nonzeroDual, Shadows.weightSpectrum W w η * Shadows.blockCov (⇑η) f g
+Shadows.weighted_eval {q : ℕ} (hq : 2 ≤ q) (t l : ℕ) (P : Polynomial ℝ) (hP : P.degree < ↑l) :
+  ∑ k ∈ Finset.range l, Shadows.weight q t l k * Polynomial.eval (↑q ^ (t + k)) P = Polynomial.eval 1 P

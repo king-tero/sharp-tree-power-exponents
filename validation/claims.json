@@ -1,0 +1,210 @@
+[
+  {
+    "key": "witness_count",
+    "declaration": "Exteriors.firstKill_card_bound",
+    "statement": "Lemma 9. The number of inclusion-minimal killing subspaces of dimension j for a tensor of degree d ≥ 1 is at most C(d,j) q^((d−1)j + binom(j,2)), uniformly in the ambient dimension and tensor.",
+    "quote": "In any finite dimension $m$, for $d\\ge1$, the number of witnesses\nof dimension $j$ is at most\n\\[\n                  C_{d,j}q^{(d-1)j+\\binom j2},\n\\]\nwhere $C_{d,j}$ is independent of $q,m$ and $\\xi$.",
+    "dependencies": [],
+    "assumptions": [
+      "The displayed case uses scalar-valued alternating forms on the dual and initial subspace zero. The subsequent example giving sharpness is handwritten."
+    ]
+  },
+  {
+    "key": "host_lower",
+    "declaration": "Filters.Pattern.fragment_lower",
+    "statement": "Lemma 5. If a tree core has M interior positions, e edges and z bare positions, each level 1 < s < (e+z)/M gives a power threshold and a number of paths to attach at each bare position with an extremal lower bound of exponent 2−1/s.",
+    "quote": "For every real $1<s<(e+z)/M$ there exist positive integers $c,k_0$\nsuch that for every fixed $k\\ge k_0$,\n\\[\n                 \\ex(n,(F_c)_{R_c}^k)=\\Omega(n^{f(s)}).\n\\]",
+    "dependencies": [
+      "witness_count"
+    ],
+    "assumptions": [
+      "The core has private root leaves and at least one root. The formal statement applies inside any rooted tree containing the indicated pattern."
+    ]
+  },
+  {
+    "key": "prescribed_count",
+    "declaration": "Envelope.profile_window",
+    "statement": "Theorem 2. At rational density ρ ≥ 2 the supremum for b bare positions is 2−1/C_b, with C_0 = ρ and the br-candidate formula for b ≥ 1.",
+    "quote": "For rational $\\rho\\ge2$ put $r=\\floor{\\rho}$ and $h=r+1-\\rho$.\nWe have $E_0(\\rho)=f(\\rho)$. For every integer $b\\ge1$,\n\\[\n  E_b(\\rho)=f(C_b),\\qquad\n  C_b=r+1-\\min_{\\substack{1\\le i\\le b\\\\ 0\\le L<r}}\n          \\frac{(r-1)i+1+L}{\\floor{(ri+1+L)/h}},\n\\]\nwhere the minimum is over integers. The formula holds also with\nat most $b$ bare vertices, and in both versions one may require the\nroots to be exactly the leaves.",
+    "dependencies": [
+      "host_lower"
+    ],
+    "assumptions": [
+      "The leaf restriction is optional. The exact and at-most versions of the count have the same supremum."
+    ]
+  },
+  {
+    "key": "rate",
+    "declaration": "Envelope.window_bounds",
+    "statement": "Section 2. If b ≥ 1, r = floor ρ and h = r+1−ρ, then C_b > ρ and ρ+h/r−C_b lies between h/(r(rb+1)) and h/(rb).",
+    "quote": "\\frac{h}{r(rb+1)}\\le \\rho+\\frac hr-C_b\\le\\frac{h}{rb}.",
+    "dependencies": [],
+    "assumptions": [
+      "Rational density ρ ≥ 2."
+    ]
+  },
+  {
+    "key": "single_failure",
+    "declaration": "Envelope.one_bare_failure",
+    "statement": "At every rational density ρ ≥ 2, a balanced tree rooted exactly at its leaves with one bare vertex exceeds the exponent 2−1/ρ for all sufficiently large fixed powers.",
+    "quote": "Already $E_1(\\rho)>f(\\rho)$ for every rational\n$\\rho\\ge2$, so one bare vertex suffices for failure at every\nsuch density.",
+    "dependencies": [
+      "prescribed_count",
+      "rate"
+    ],
+    "assumptions": [
+      "The graphs are finite and simple. Rooted powers identify corresponding roots and have disjoint interiors. Each tree and positive power is fixed before the host order grows."
+    ]
+  },
+  {
+    "key": "integer_count",
+    "declaration": "Envelope.integer_profile",
+    "statement": "At each integer r ≥ 2 the prescribed supremum is 2−1/(r+b/(rb+1)).",
+    "quote": "At an integer $\\rho=r$, the minimum is attained at\n$L=0$ and $i=b$. Hence\n\\[\n                  E_b(r)=f\\left(r+\\frac{b}{rb+1}\\right).\n\\]",
+    "dependencies": [
+      "prescribed_count"
+    ],
+    "assumptions": [
+      "The leaf restriction is optional. The exact and at-most versions of the count have the same supremum."
+    ]
+  },
+  {
+    "key": "one_at_two",
+    "declaration": "Envelope.one_exception_two",
+    "statement": "The supremum at density two with one bare position is 11/7.",
+    "quote": "In particular $E_1(2)=11/7$.",
+    "dependencies": [
+      "integer_count"
+    ],
+    "assumptions": [
+      "The leaf restriction is optional. The exact and at-most versions of the count have the same supremum."
+    ]
+  },
+  {
+    "key": "supremum",
+    "declaration": "Envelope.full",
+    "statement": "Theorem 1. At rational density ρ ≥ 2, r = floor ρ, the unrestricted supremum is 2−1/(ρ+(r+1−ρ)/r), also when the roots must be exactly the leaves.",
+    "quote": "For every rational $\\rho\\ge2$, writing $r=\\floor{\\rho}$, we have\n\\[\n                  E(\\rho)=f\\left(\\rho+\\frac{r+1-\\rho}{r}\\right).\n\\]\nThe same value holds with the roots required to be exactly the leaves.",
+    "dependencies": [
+      "prescribed_count",
+      "rate"
+    ],
+    "assumptions": [
+      "The graphs are finite and simple. Rooted powers identify corresponding roots and have disjoint interiors. Each tree and positive power is fixed before the host order grows."
+    ]
+  },
+  {
+    "key": "no_attainment",
+    "declaration": "Envelope.nonattainment",
+    "statement": "Theorem 1. No fixed tree and power realize the unrestricted supremum at any rational density at least two.",
+    "quote": "No fixed tree and power attain it.",
+    "dependencies": [
+      "supremum"
+    ],
+    "assumptions": [
+      "The graphs are finite and simple. Rooted powers identify corresponding roots and have disjoint interiors. Each tree and positive power is fixed before the host order grows."
+    ]
+  },
+  {
+    "key": "two",
+    "declaration": "Envelope.two",
+    "statement": "At density two the unrestricted supremum equals 8/5.",
+    "quote": "At density two the corresponding numbers are $3/2$ and\n$8/5$.",
+    "dependencies": [
+      "supremum"
+    ],
+    "assumptions": [
+      "The graphs are finite and simple. Rooted powers identify corresponding roots and have disjoint interiors. Each tree and positive power is fixed before the host order grows."
+    ]
+  },
+  {
+    "key": "uniform_strict",
+    "declaration": "Envelope.strict_uniform",
+    "statement": "At every real noninteger x > 2 and for each target below the common limit, there exist a larger exponent and a fixed power threshold for strict leaf-rooted lower bounds, both uniform throughout a punctured rational neighbourhood.",
+    "quote": "Even the\nexponent $\\gamma$ and the power threshold $k$ work throughout\nthis punctured neighbourhood.",
+    "dependencies": [
+      "supremum"
+    ],
+    "assumptions": [
+      "The tree may depend on the rational density."
+    ]
+  },
+  {
+    "key": "interior_limit",
+    "declaration": "Envelope.common_limit",
+    "statement": "Theorem 3. At every real noninteger x > 2 both suprema along rational densities other than x tend to 2−1/(x+(r+1−x)/r), with r = floor x.",
+    "quote": "For nonintegral $x$ both limits equal\n$f(x+(r+1-x)/r)$, where $r=\\floor x$.",
+    "dependencies": [
+      "uniform_strict",
+      "supremum"
+    ],
+    "assumptions": [
+      "Both choices of the leaf restriction are included."
+    ]
+  },
+  {
+    "key": "strict_floor",
+    "declaration": "Envelope.strict_base",
+    "statement": "At every rational density ρ ≥ 2, strictly balanced leaf-rooted trees yield exponents arbitrarily close to 2−1/ρ from below.",
+    "quote": "At every rational $\\rho\\ge2$ the path\nfor $b=0$ in Section~\\ref{sec:reduction} is strictly balanced,\nsince every proper nonempty prefix has weight strictly between\nzero and one. Thus $E_{\\rm str}(\\rho)\\ge f(\\rho)$.",
+    "dependencies": [
+      "host_lower"
+    ],
+    "assumptions": [
+      "The graphs are finite and simple. Rooted powers identify corresponding roots and have disjoint interiors. Each tree and positive power is fixed before the host order grows."
+    ]
+  },
+  {
+    "key": "strict_integer",
+    "declaration": "Endpoint.strict_integer_value",
+    "statement": "At an integer r ≥ 2 the strict supremum is 2−1/r.",
+    "quote": "Only the star remains, so $E_{\\rm str}(r)=f(r)$.",
+    "dependencies": [
+      "strict_floor"
+    ],
+    "assumptions": [
+      "The graphs are finite and simple. Rooted powers identify corresponding roots and have disjoint interiors. Each tree and positive power is fixed before the host order grows. The upper bound uses the one-neighbour theorem."
+    ]
+  },
+  {
+    "key": "left",
+    "declaration": "FromLeft.left_limit",
+    "statement": "Theorem 3, left. At every integer r ≥ 2 both suprema converge from the left through rational densities to 2−1/r.",
+    "quote": "At each integer $r\\ge2$ the\nleft limit is $f(r)$.",
+    "dependencies": [
+      "host_lower"
+    ],
+    "assumptions": [
+      "Both choices of the leaf restriction are included, also for r = 2. The upper bound uses (1). The paper uses a path and Lemma 5 with z = 0. The formal proof in FromLeft.uniform uses Density.fragment_lower from [Q] with the double star supplied by FromLeft.Plan.fragment."
+    ]
+  },
+  {
+    "key": "right",
+    "declaration": "Endpoint.right_limit",
+    "statement": "Theorem 3, right. At every integer r ≥ 2 both suprema converge from the right through rational densities to 2−1/(r+1/r).",
+    "quote": "The right limit there is $f(r+1/r)$.",
+    "dependencies": [
+      "host_lower",
+      "supremum"
+    ],
+    "assumptions": [
+      "This is the right-hand assertion at an integer r ≥ 2, with both choices of the leaf restriction. Lean uses two oppositely oriented copies of the one-sided pattern from [Q] in the proof of [Q, Theorem 5]."
+    ]
+  },
+  {
+    "key": "finite_defects",
+    "declaration": "Envelope.finite_defects",
+    "statement": "Corollary 4. For each positive δ, only finitely many rational densities at least two have a gap of at least δ between the ordinary and strict suprema.",
+    "quote": "For each $\\delta>0$ there are only finitely many rational\n$\\rho\\ge2$ with $E(\\rho)-E_{\\rm str}(\\rho)\\ge\\delta$.",
+    "dependencies": [
+      "interior_limit",
+      "left",
+      "right",
+      "strict_floor",
+      "supremum"
+    ],
+    "assumptions": [
+      "This also holds with the roots required to be exactly the leaves."
+    ]
+  }
+]
